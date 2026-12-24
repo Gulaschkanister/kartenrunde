@@ -1,0 +1,720 @@
+/* Komponenten. Werte ausschließlich über die Variablen aus tokens.css. */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; }
+body {
+  background: var(--background);
+  color: var(--ink);
+  font: var(--weight-regular) var(--size-body) / var(--lh-body) var(--family);
+  -webkit-text-size-adjust: 100%;
+}
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.seite {
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: calc(var(--s5) + env(safe-area-inset-top)) calc(var(--s5) + env(safe-area-inset-right)) calc(var(--s5) + env(safe-area-inset-bottom)) calc(var(--s5) + env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+.seite > .dehnen { flex-grow: 1; }
+
+h1, h2, h3 { margin: 0; font-weight: var(--weight-strong); line-height: var(--lh-heading); }
+h1 { font-family: var(--family-display); font-size: var(--size-h2); }
+h2 { font-size: var(--size-body); color: var(--ink-muted); }
+.leise { color: var(--ink-muted); font-size: var(--size-small); }
+.zahl { font-family: var(--family-mono); font-variant-numeric: tabular-nums; }
+
+.kopf { display: flex; align-items: flex-start; gap: var(--s3); }
+.kopf > .titel { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex-grow: 1; }
+.kopf h1 { font-size: clamp(22px, 7.5vw, var(--size-h2)); overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+.kopf > :not(.titel) { flex: none; }
+.kopf .unterzeile { color: var(--ink-muted); font-size: var(--size-small); }
+
+.gruppe { display: flex; flex-direction: column; gap: var(--s2); }
+.zeile { display: flex; gap: var(--s3); align-items: center; }
+.raster-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+.raster-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+
+/* Knöpfe */
+button, .knopf { font: inherit; color: inherit; }
+.knopf {
+  min-height: var(--tipp);
+  padding: 0 var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: var(--weight-strong);
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  cursor: pointer;
+  text-decoration: none;
+}
+.knopf.haupt { background: var(--accent); color: var(--on-accent); border-color: var(--accent); min-height: var(--tipp-haupt); width: 100%; font-size: 17px; }
+.knopf:not(.haupt):disabled { opacity: .55; cursor: default; }
+.knopf.haupt:disabled { background: var(--ink-muted); border-color: var(--ink-muted); color: var(--surface); cursor: default; }
+.knopf.text { border: 0; background: transparent; padding: 0 var(--s1); text-decoration: underline; text-underline-offset: 3px; }
+.knopf.gefahr { color: var(--danger); }
+
+.wahl {
+  min-height: var(--tipp);
+  padding: 0 var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: var(--s2);
+}
+.wahl { min-width: 0; }
+.kuerzen { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wahl[aria-pressed="true"], .wahl[aria-checked="true"] { border: 2px solid var(--accent); font-weight: var(--weight-strong); }
+.wahl .marke { font-size: 13px; color: var(--re); }
+/* Leiser Zusatz unter dem Namen („sitzt schon“, „noch nicht da“). */
+.wahl .zusatz { font-size: 13px; color: var(--ink-muted); }
+.wahl.neu { border-style: dashed; color: var(--ink-muted); }
+/* Spec 039: Stärke der KI. Groß mit Satz (Üben) oder als Reihe (je Platz, am Tisch); der Seher gestrichelt (kennt alle Karten). */
+.staerke-liste { display: flex; flex-direction: column; gap: var(--s2); }
+.staerke-wahl { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 56px; padding: var(--s2) var(--s3); text-align: left; }
+.staerke-wahl .staerke-name { font-weight: var(--weight-strong); }
+.staerke-wahl[aria-checked="true"] .leise { font-weight: 400; }
+.wahl.seher { border-style: dashed; }
+.wahl.seher:not([aria-checked="true"]) { border-color: var(--ink-muted); }
+/* Gleich breite Spalten, damit die Reihen je Platz untereinander stehen (fette Wahl macht den Knopf sonst breiter). */
+.chips.staerke-chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s2); }
+.staerke-platz { gap: var(--s1); }
+.staerke-platz-name { font-weight: var(--weight-strong); }
+.uebung-bilanz { width: 100%; border-collapse: collapse; font-size: var(--size-small); }
+.uebung-bilanz caption { text-align: left; font-weight: var(--weight-strong); padding-bottom: var(--s1); }
+.uebung-bilanz :is(th, td) { padding: 4px 0; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+.uebung-bilanz :is(th, td):first-child { text-align: left; }
+.uebung-bilanz thead th { color: var(--ink-muted); font-weight: 400; }
+
+.segment { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.segment button { min-height: var(--tipp); border: 0; background: var(--surface); color: var(--ink); font-weight: var(--weight-strong); cursor: pointer; }
+.segment button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+/* Spec 037: Spaßregeln im Regel-Editor; Schalter, die gerade nicht wirken, sind blass. */
+.spass-schild { display: inline-block; margin-left: var(--s2); padding: 0 var(--s1); border: 1px solid var(--line); border-radius: var(--r-sm); font-size: var(--size-small); font-weight: var(--weight-strong); color: var(--ink-muted); vertical-align: middle; }
+.segment button:disabled { color: var(--ink-muted); cursor: default; }
+.segment button:disabled[aria-pressed="true"] { background: var(--line); color: var(--ink); }
+.chip { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--tipp); padding: 0 var(--s4); border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.chip.ausgeblendet { color: var(--ink-muted); text-decoration: line-through; }
+.chip.neu { border-style: dashed; color: var(--ink-muted); }
+
+/* Formulare */
+label { font-size: var(--size-small); font-weight: var(--weight-strong); }
+input[type="text"], input[type="url"], input[type="password"], textarea {
+  min-height: var(--tipp);
+  padding: 0 var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  width: 100%;
+}
+select { min-height: var(--tipp); padding: 0 var(--s2); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; }
+/* Aufklappbare Bereiche (details) ordnen nicht als Spalte an: Abstände und Blöcke selbst setzen. */
+details.gruppe > label { display: block; margin-top: var(--s3); }
+details.gruppe > :is(input, textarea) { display: block; margin-top: var(--s1); }
+details.gruppe > :is(p, .chips, .raster-2, .knopf, details, .diagnose) { margin-top: var(--s2); }
+/* Spec 019 (Gestaltung): Knopfzeile mit Abstand zum Feld darüber. */
+details.gruppe > .zeile { margin-top: var(--s3); }
+/* Spec 019 H: Details zur Fehlersuche – Begriff links, Wert rechts. */
+.diagnose { display: grid; grid-template-columns: minmax(0, max-content) 1fr; gap: var(--s1) var(--s3); margin: 0; font-size: var(--size-small); }
+.diagnose dt { color: var(--ink-muted); }
+.diagnose dd { margin: 0; }
+.passwort-zeile { display: flex; gap: var(--s2); margin-top: var(--s1); }
+.so-funktioniert { margin: var(--s2) 0 0; padding-left: 1.2em; }
+/* Spec 019 (Gestaltung): Lange Hinweise mit Knopf darunter statt daneben. */
+.hinweis.untereinander { flex-direction: column; }
+.hinweis.untereinander > .knopf { align-self: flex-start; }
+.passwort-zeile input { flex-grow: 1; }
+textarea { padding: var(--s2) var(--s3); }
+.stepper { display: flex; align-items: center; gap: var(--s3); }
+.stepper .knopf { flex: none; width: var(--tipp); padding: 0; font-size: var(--size-h3); }
+.stepper .wert { flex: none; width: 64px; text-align: center; font: var(--weight-strong) var(--size-h2) / 1 var(--family-display); border: 0; background: transparent; color: var(--ink); }
+
+/* Karten und Listen */
+.karte { padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); display: flex; flex-direction: column; gap: var(--s2); }
+/* Spec 038: Karte „Regeln für heute“ (Wartestube): Titel mit „Ändern“ rechts, Sätze als knappe Liste. */
+.regeln-heute { gap: var(--s1); }
+.regeln-heute > .zeile { justify-content: space-between; align-items: center; gap: var(--s2); }
+.regeln-titel { margin: 0; font-size: var(--size-body); line-height: 1.3; color: var(--ink); }
+.regel-liste { margin: 0; padding-left: var(--s5); display: flex; flex-direction: column; gap: 0; line-height: 1.3; }
+.regel-neu { color: var(--ink); }
+.regeln-heute .regeln-alle { align-self: flex-start; min-height: var(--tipp); padding: 0; }
+/* Spec 038: Gast-Wartestube passt mit Karte, vier Plätzen und „Passt“ ohne Scrollen in 390×844. */
+.seite.wartestube { gap: var(--s3); }
+.seite.wartestube .regeln-heute { padding-block: var(--s3); }
+.regeln-geaendert { margin: 0; font-weight: var(--weight-strong); color: var(--accent); }
+.seite.wartestube > .filzkopf { padding-top: calc(var(--s5) + env(safe-area-inset-top)); padding-bottom: var(--s5); }
+.plaetze.kompakt .platz-zeile { min-height: var(--tipp); padding: 0; }
+.start-fest { position: sticky; bottom: calc(var(--s3) + env(safe-area-inset-bottom)); z-index: 1; box-shadow: 0 0 0 var(--s3) var(--background), 0 calc(var(--s3) + env(safe-area-inset-bottom)) 0 var(--s3) var(--background); }
+.liste { display: flex; flex-direction: column; }
+.liste > * { min-height: 48px; display: flex; align-items: baseline; gap: var(--s2); padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
+.liste a { color: inherit; text-decoration: none; }
+/* Knopf im Hinweis-Kasten: mittig neben dem Text, ohne Umbruch (Designer 016). */
+.hinweis > .knopf { flex-shrink: 0; align-self: center; white-space: nowrap; }
+/* Eintrag mit Titel und einer Zeile Erklärung (z. B. Blatt „Wie spielt ihr?“). */
+.liste .eintrag-text { flex-grow: 1; }
+.liste .stand { min-width: 40px; text-align: right; font-weight: var(--weight-strong); }
+.liste .eintrag-titel { display: block; font-weight: 600; }
+
+.hinweis { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) var(--s4); border: 1px solid var(--warning); border-radius: var(--r-md); background: var(--surface); font-size: var(--size-small); }
+/* Spec 042 (Erstnutzer): Der Knopf „Als App installieren“ ist lang – Text oben über die volle Breite, die Knöpfe darunter. */
+.hinweis.install-start { flex-wrap: wrap; align-items: center; }
+.hinweis.install-start .install-text { flex: 1 1 100%; }
+.hinweis.fehler { border-color: var(--danger); }
+.leer { padding: var(--s5) 0; color: var(--ink-muted); }
+
+/* Spielblock wie ein Doppelkopfblock (Spec 006) */
+.block { position: relative; background: var(--paper); border-radius: 6px; box-shadow: 0 2px 0 var(--paper-line), 0 8px 20px rgb(0 0 0 / .12); overflow: hidden; }
+.block::before { content: ""; position: absolute; left: 42px; top: 0; bottom: 0; width: 1px; background: var(--paper-margin); pointer-events: none; }
+.block-zeile {
+  display: grid;
+  grid-template-columns: 42px repeat(var(--spalten, 4), minmax(0, 1fr)) 44px;
+  align-items: center;
+  min-height: 46px;
+  border-bottom: 1px solid var(--paper-line);
+  font: var(--weight-strong) 20px var(--family-display);
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+  padding: 0;
+  border-left: 0; border-right: 0; border-top: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: right;
+  cursor: pointer;
+}
+.block-zeile > span { padding-right: var(--s2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.block-zeile > span:first-child { text-align: left; padding-left: var(--s2); color: var(--ink-muted); font: var(--weight-regular) var(--size-small) var(--family); }
+.block-zeile > span:last-child { font: var(--weight-regular) var(--size-small) var(--family); color: var(--ink-muted); }
+.block-legende { padding: var(--s2) var(--s3) var(--s2) calc(42px + var(--s2)); font-size: var(--size-small); color: var(--ink-muted); border-bottom: 1px solid var(--paper-line); }
+.block-zeile.kopfzeile { font: var(--weight-strong) var(--size-small) var(--family); color: var(--ink-muted); cursor: default; min-height: 44px; border-bottom: 2px solid var(--paper-line); }
+.block-zeile.summe { min-height: 56px; font-size: 24px; border-top: 3px double var(--ink); border-bottom: 0; cursor: default; }
+.block-zeile.summe > span:first-child { font: var(--weight-strong) 18px var(--family-display); color: var(--ink); }
+.block-zeile .plus { color: var(--plus); }
+.block-zeile .minus { color: var(--minus); }
+.block-zeile .null { color: var(--ink-muted); }
+.block-zeile .gewinner { text-decoration: underline 2px; text-underline-offset: 4px; }
+.block-zeile.verworfen > span { text-decoration: line-through; color: var(--ink-muted); }
+.block-zeile.zuletzt { background: var(--zuletzt); }
+.block-zeile.neu { animation: einschieben var(--motion-base) var(--ease-out); }
+.kennung { color: var(--ink-muted); }
+@keyframes einschieben { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* Tisch-Skizze */
+.tisch { position: relative; height: 230px; }
+.tisch .filz { position: absolute; left: 50%; top: 52px; width: 190px; height: 126px; margin-left: -95px; border-radius: 20px; background: var(--felt); }
+.tisch .sitz { position: absolute; width: 96px; padding: 0 var(--s1); overflow: hidden; white-space: nowrap; min-height: var(--tipp); border-radius: var(--r-md); display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px dashed var(--ink-muted); color: var(--ink-muted); background: transparent; }
+.tisch .sitz.belegt { border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: var(--weight-strong); }
+.tisch .sitz.naechster { border: 2px dashed var(--accent); }
+.tisch .sitz .nr { font: var(--weight-strong) 12px var(--family-mono); color: var(--ink-muted); }
+.tisch .p1 { left: 50%; margin-left: -48px; bottom: 0; }
+.tisch .p2 { left: 0; top: 93px; }
+.tisch .p3 { left: 50%; margin-left: -48px; top: 0; }
+.tisch .p4 { right: 0; top: 93px; }
+
+/* Vorschau der Punkte */
+.verteilung { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s1); padding-top: var(--s2); border-top: 1px solid var(--line); }
+.verteilung > div { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.verteilung .name { font-size: 13px; color: var(--ink-muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.verteilung .wert { font: var(--weight-strong) var(--size-body) var(--family-mono); }
+
+/* Blatt (Overlay von unten) */
+.blatt-hintergrund { position: fixed; inset: 0; background: rgb(0 0 0 / .4); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+/* Spec 017: Kurzanleitung „So geht ein Abend“. */
+.kurzanleitung { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s3) var(--s4); }
+/* Ohne display: flex, sonst verschwindet der Aufklapp-Pfeil (Designer). */
+.kurzanleitung summary { font-weight: 600; cursor: pointer; padding: var(--s1) 0; }
+.kurzanleitung ol { margin: var(--s2) 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: var(--s1); }
+/* Ausweg im Link-Kasten: Knopf darf unter den Text rutschen, statt den Text in schmale Zeilen zu drücken. */
+[data-link-zaeh] { flex-wrap: wrap; }
+.install-schritte { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: var(--s2); }
+/* Spec 042: Schritte mit Zeichnung (iPhone), „Andere Geräte“ zum Aufklappen, Link in der Kopfzeile der Wartestube. */
+.install-schritte.bilder { gap: var(--s4); }
+.install-bild { display: block; width: 200px; max-width: 100%; height: auto; margin-top: var(--s2); color: var(--ink); }
+/* Wie .kurzanleitung: ohne display: flex, sonst verschwindet der Aufklapp-Pfeil. 44 px Tippziel über das Polster. */
+.andere-geraete summary { cursor: pointer; font-weight: 600; padding: 11px 0; }
+.andere-geraete[open] summary { margin-bottom: var(--s2); }
+.kopf-link { align-self: flex-start; background: none; border: 0; padding: 12px 0; margin: -12px 0; font: inherit; color: var(--on-felt); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+/* Spec 017: Kopf eines Blatts mit „Schließen“ oben, damit es auch quer (wenig Höhe) sichtbar bleibt. */
+.blatt-kopf { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.blatt-kopf h2 { margin: 0; }
+.stand-liste { display: flex; flex-direction: column; gap: var(--s2); }
+.stand-zeile { display: flex; justify-content: space-between; font-size: var(--size-body); }
+.verteilung .gesamt { display: block; font-size: 13px; color: var(--ink-muted); }
+.blatt { animation: hochfahren var(--motion-base) var(--ease-out); width: 100%; max-width: 480px; background: var(--surface); border-radius: var(--r-lg) var(--r-lg) 0 0; padding: var(--s5) var(--s5) calc(var(--s5) + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: var(--s3); max-height: 90dvh; overflow-y: auto; }
+
+/* Rückgängig-Hinweis */
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--s5) + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(432px, calc(100% - 2 * var(--s5)));
+  display: flex; align-items: center; gap: var(--s3);
+  padding: var(--s2) var(--s2) var(--s2) var(--s4);
+  border-radius: var(--r-md); background: var(--ink); color: var(--background);
+  animation: einblenden var(--motion-base) var(--ease-out);
+  z-index: 20;
+}
+.toast .text { flex-grow: 1; }
+.toast button { min-height: var(--tipp); padding: 0 var(--s3); border: 0; background: transparent; color: var(--background); font-weight: var(--weight-strong); text-decoration: underline; cursor: pointer; }
+/* Fußleiste: bleibt unten sichtbar (Spielblock) */
+.fussleiste {
+  position: sticky; bottom: 0; z-index: 5;
+  margin: 0 calc(-1 * var(--s5)) calc(-1 * (var(--s5) + env(safe-area-inset-bottom)));
+  padding: var(--s3) var(--s5) calc(var(--s5) + env(safe-area-inset-bottom));
+  background: var(--background);
+  border-top: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: var(--s2);
+}
+/* Rückgängig-Hinweis über der Fußleiste, nicht darauf */
+body:has(.fussleiste) .toast { bottom: calc(var(--tipp-haupt) + 72px + env(safe-area-inset-bottom)); }
+body:has(.fussleiste) .mit-toast .seite { padding-bottom: calc(var(--s5) + env(safe-area-inset-bottom)); }
+.mit-toast .seite { padding-bottom: calc(var(--s5) + 76px + env(safe-area-inset-bottom)); }
+/* Spec 018: Ist ein Blatt offen, steht der Hinweis oben, sonst verdeckt er die Knöpfe im Blatt. */
+body .blatt-hintergrund ~ .toast { top: calc(var(--s3) + env(safe-area-inset-top)); bottom: auto; }
+/* Spec 018: Tisch-Menü quer in zwei Spalten, damit jeder Eintrag ohne Scrollen zu sehen ist. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .blatt:has(.tisch-menue) { max-width: 640px; }
+  .tisch-menue { display: grid; grid-template-columns: 1fr 1fr; }
+  .tisch-menue > .blatt-kopf, .tisch-menue > p { grid-column: 1 / -1; }
+}
+@keyframes einblenden { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+.unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@keyframes hochfahren { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Filzkopf (Spec 006) */
+.filzkopf {
+  position: relative;
+  overflow: hidden;
+  background: var(--felt);
+  color: var(--on-felt);
+  margin: calc(-1 * (var(--s5) + env(safe-area-inset-top))) calc(-1 * var(--s5)) 0;
+  padding: calc(var(--s6) + env(safe-area-inset-top)) var(--s5) var(--s6);
+  display: flex; flex-wrap: wrap; gap: var(--s3); align-items: flex-start;
+}
+.filzkopf.mit-block { padding-bottom: 40px; margin-bottom: -38px; }
+.filzkopf .titel { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; flex-grow: 1; max-width: calc(100% - 120px); }
+.filzkopf.schmal .titel { max-width: none; }
+.filzkopf h1 { color: #FBF8F1; font-size: clamp(22px, 7.5vw, var(--size-h2)); overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+.filzkopf .unterzeile { color: var(--on-felt-muted); font-size: var(--size-small); }
+.filzkopf .aktionen { position: relative; flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--s2); }
+.filzkopf .knopf { background: transparent; color: var(--on-felt); border-color: rgb(233 241 236 / .4); min-height: 40px; }
+.filzkopf :focus-visible { outline-color: #F2C14E; }
+.filzkopf .rechts { flex: none; position: relative; }
+.karten-motiv { position: absolute; right: -10px; top: calc(14px + env(safe-area-inset-top)); width: 140px; height: 110px; pointer-events: none; }
+.mini-karte { position: absolute; width: 44px; height: 62px; border: 1px solid var(--line); border-radius: 5px; background: #FBF8F1; font: var(--weight-strong) 13px/1 var(--family-display); }
+.mini-karte span { position: absolute; left: 4px; top: 4px; }
+.mini-karte svg { position: absolute; right: 4px; bottom: 5px; width: 20px; height: 20px; }
+.block-huelle { position: relative; }
+
+/* Chips ploppen beim Hinzufügen auf */
+.chip.neu-dazu { animation: ploppen var(--motion-base) var(--ease-out); }
+@keyframes ploppen { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+.chip .weg { width: 32px; height: 32px; margin-right: -8px; border: 0; border-radius: 16px; background: transparent; color: var(--ink-muted); font-size: 18px; cursor: pointer; }
+
+/* Seitenwechsel: Filzkopf bleibt stehen, der Inhalt blendet ein (keine View Transitions, siehe CLAUDE.md) */
+.seitenwechsel > :not(.filzkopf) { animation: inhaltEin var(--motion-base) var(--ease-out); }
+@keyframes inhaltEin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Rechner (Spec 002) */
+.segment button { padding: 0 var(--s1); }
+.sp-reihe { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); }
+.sp-reihe .stepper { flex: none; }
+
+/* Abrechnung (Spec 003) */
+.hinweis.info { border-color: var(--accent); }
+.endstand { display: flex; flex-direction: column; }
+.endstand-zeile { display: flex; align-items: baseline; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
+.endstand-zeile:last-child { border-bottom: 0; }
+.endstand-zeile .platz { width: 24px; flex: none; color: var(--ink-muted); }
+.endstand-zeile .name { flex-grow: 1; min-width: 0; font-weight: var(--weight-strong); font-size: var(--size-h3); }
+.endstand-zeile .punkte { flex: none; font: var(--weight-strong) var(--size-h2) / 1 var(--family-display); font-variant-numeric: tabular-nums; }
+.endstand-zeile .punkte.plus { color: var(--plus); }
+.endstand-zeile .punkte.minus { color: var(--minus); }
+.betrag { flex: none; min-width: 76px; text-align: right; font-family: var(--family-mono); font-variant-numeric: tabular-nums; }
+.kacheln { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+.kachel { padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.kachel-wert { font: var(--weight-strong) var(--size-h3) / 1.2 var(--family-display); }
+
+/* Statistik (Spec 004) */
+.kopfzahlen { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5, 24px); }
+.kopfzahl { font: var(--weight-strong) 32px / 1 var(--family-display); font-variant-numeric: tabular-nums; }
+.kennzahlen { display: flex; flex-direction: column; }
+.kennzahl-zeile { display: flex; align-items: baseline; gap: var(--s2); padding: 10px 0; border-bottom: 1px solid var(--line); }
+.kennzahl-wert { flex: none; max-width: 55%; white-space: pre-line; text-align: right; font: var(--weight-strong) 16px var(--family-mono); font-variant-numeric: tabular-nums; }
+/* Mehrzeilige Werte (Solo je Art, Spec 044): unter dem Titel, je Zeile Name links und Zahl rechts. */
+.kennzahl-zeile.mehrzeilig { flex-wrap: wrap; }
+.kennzahl-zeile.mehrzeilig .kennzahl-wert { flex: 1 0 100%; max-width: none; white-space: normal; text-align: left; font: var(--weight-regular) var(--size-body) var(--family); }
+.kennzahl-teil { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); padding-top: var(--s1); }
+.kennzahl-teil .zahl { flex: none; font-weight: var(--weight-strong); }
+a.endstand-zeile:hover .name { text-decoration: underline; }
+
+/* Karten (Spec 011). Kartenpapier bleibt im dunklen Modus hell, wie echte Karten. */
+.spielkarte { position: relative; flex: none; box-sizing: border-box; padding: 0; border: 1px solid #DDD5C6; border-radius: 7px;
+  background: #FBF8F1; font-family: var(--family-display); color: #1C1A16; }
+.spielkarte.hand { width: 70px; height: 98px; }
+.spielkarte.stich { width: 62px; height: 87px; }
+.spielkarte.klein { width: 44px; height: 62px; border-radius: 5px; }
+.spielkarte .rang { position: absolute; left: 6px; top: 5px; font-size: 19px; font-weight: 600; line-height: 1; }
+.spielkarte .sym-klein { position: absolute; left: 6px; top: 27px; width: 13px; height: 13px; }
+.spielkarte .sym-gross { position: absolute; right: 7px; bottom: 8px; width: 30px; height: 30px; }
+.spielkarte.stich .rang { font-size: 17px; }
+.spielkarte.stich .sym-gross { width: 28px; height: 28px; }
+.spielkarte.klein .rang { left: 4px; top: 3px; font-size: 13px; }
+.spielkarte.klein .sym-klein { left: 4px; top: 18px; width: 9px; height: 9px; }
+.spielkarte.klein .sym-gross { right: 4px; bottom: 5px; width: 18px; height: 18px; }
+button.spielkarte { cursor: pointer; transition: transform var(--motion-fast, 140ms) cubic-bezier(.34, 1.56, .64, 1); }
+button.spielkarte.spielbar { transform: translateY(-18px); border: 2px solid #F2C14E; box-shadow: 0 10px 20px rgba(0, 0, 0, .35); }
+/* Spec 033: abgedunkelt, aber deckend (früher opacity .45: die Karte darunter schimmerte durch). Gleiche Wirkung: Filz zu 55 % darüber. */
+button.spielkarte.gedaempft { cursor: default; border-color: color-mix(in srgb, var(--felt) 55%, #DDD5C6); }
+button.spielkarte.gedaempft.stil-modern { border-left-color: color-mix(in srgb, var(--felt) 55%, var(--kartenfarbe)); }
+button.spielkarte.gedaempft::after { content: ""; position: absolute; inset: 0; z-index: 3; background: color-mix(in srgb, var(--felt) 55%, transparent); pointer-events: none; }
+button.spielkarte:focus-visible { outline: 2px solid #F2C14E; outline-offset: 2px; }
+.spielkarte.ruecken { border-color: rgba(255, 255, 255, .25); display: flex; align-items: center; justify-content: center; }
+.spielkarte.ruecken .monogramm { color: #F3EFE6; font: 600 16px var(--family-display); opacity: .8; }
+/* Spec 020: eigene Gestaltung. Foto und Elemente liegen unten, Rang und Symbole immer obenauf. */
+.spielkarte { overflow: hidden; }
+/* Spec 032: Jede Karte ist eine eigene Ebene; sonst malt der Vorrang von Rang und Symbolen (z-index 2) über die Nachbarkarte im Fächer. */
+.spielkarte { isolation: isolate; }
+.spielkarte.gross { width: 200px; height: 280px; border-radius: 14px; }
+.spielkarte.gross .rang { left: 14px; top: 12px; font-size: 52px; }
+.spielkarte.gross .sym-klein { left: 15px; top: 70px; width: 34px; height: 34px; }
+.spielkarte.gross .sym-gross { right: 16px; bottom: 18px; width: 84px; height: 84px; }
+.spielkarte .karten-bild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; pointer-events: none; }
+.spielkarte .karten-elemente { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
+.spielkarte .rang, .spielkarte .sym-klein, .spielkarte .sym-gross { z-index: 2; }
+.spielkarte.mit-bild .rang, .spielkarte.mit-bild .sym-klein, .spielkarte.mit-bild .sym-gross { background: rgba(251, 248, 241, .92); border-radius: 4px; box-shadow: 0 0 0 2px rgba(251, 248, 241, .92); }
+.spielkarte.stil-modern { border-left: 5px solid var(--kartenfarbe); }
+.spielkarte.stil-modern .rang { letter-spacing: -.03em; }
+/* Minimal: Ecke bleibt vollständig (Rang und Symbol, Fächer!); zurückgenommen wird nur das große Symbol. */
+.spielkarte.stil-minimal .sym-gross { opacity: .35; }
+.spielkarte.stil-verspielt { border-radius: 12px; background-image: radial-gradient(rgba(28, 26, 22, .07) 1px, transparent 1.6px); background-size: 7px 7px; }
+.spielkarte.stil-verspielt .rang { font-family: var(--family-display); }
+.spielkarte.ruecken .ruecken-text { hyphens: auto; overflow-wrap: break-word; line-height: 1.1; position: relative; z-index: 2; color: #F3EFE6; font: 600 13px var(--family-display); text-align: center; padding: 0 4px; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+.spielkarte.gross.ruecken .ruecken-text, .spielkarte.gross.ruecken .monogramm { font-size: 30px; }
+.liste-saetze { display: flex; flex-direction: column; gap: var(--s2); }
+/* Spec 020: Card Builder */
+.datei-knopf { position: relative; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.datei-knopf:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.builder-vorschau { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: var(--s3); padding: var(--s2) 0;
+  background: var(--paper, var(--surface)); border-bottom: 1px solid var(--line); }
+.builder-vorschau .satz-reihe .spielkarte + .spielkarte { margin-left: -34px; }
+/* Quer und niedrig: Die Leiste klebt nicht oben, sonst frisst sie ein Drittel der Höhe (UI 020). */
+@media (orientation: landscape) and (max-height: 500px) { .builder-vorschau { position: static; } }
+.farb-zeile { display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: var(--s2); align-items: center; padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
+.farb-zeile select, .farb-zeile .datei-knopf { grid-column: 1 / -1; }
+.farb-zeile input[type="color"], .farbfeld input[type="color"], .builder-editor input[type="color"] { width: 48px; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.wert-zeile { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--s2); }
+.wert-zeile .kurz { text-align: center; }
+.farbfeld { display: inline-flex; align-items: center; gap: var(--s2); }
+.karten-raster { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; justify-items: center; }
+.sticker-raster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2); }
+.sticker-raster .sticker svg { width: 28px; height: 28px; }
+.buehne { position: relative; align-self: center; width: 200px; height: 280px; touch-action: none; }
+.buehne .editor-ebene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; }
+.editor-ebene .griff { fill: transparent; stroke: rgba(28, 26, 22, .25); stroke-width: .6; stroke-dasharray: 2 2; cursor: grab; }
+.editor-ebene .griff.gewaehlt { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 2; }
+.builder-aktionen { position: sticky; bottom: 0; z-index: 3; display: flex; flex-direction: column; gap: var(--s2); padding: var(--s2) 0 var(--s3);
+  background: var(--background); border-top: 1px solid var(--line); }
+.builder-editor { border: 2px solid var(--accent); border-radius: var(--r-md); padding: var(--s3); }
+@media (orientation: landscape) and (min-width: 700px) {
+  .builder-editor { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: start; }
+  .builder-editor > :first-child { grid-column: 1 / -1; }
+  .builder-editor .buehne { grid-row: 2 / span 6; }
+}
+.satz-wahl { flex-direction: column; align-items: flex-start; gap: var(--s2); padding: var(--s3); min-height: 0; text-align: left; }
+.satz-kopf { display: flex; flex-direction: column; }
+.satz-reihe { display: flex; }
+.satz-reihe .spielkarte + .spielkarte { margin-left: -6px; }
+
+/* Tisch eröffnen und Beitreten (Spec 010) */
+.plaetze { display: flex; flex-direction: column; }
+.platz-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); min-height: 52px; padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
+.platz-nr { width: 18px; font-family: var(--family-mono); color: var(--ink-muted); }
+.platz-name { flex: 1 1 6em; min-width: 6em; font-weight: var(--weight-strong); overflow-wrap: anywhere; }
+/* Spec 017: Knöpfe einer Platzzeile zusammen; passen sie nicht neben den Namen, stehen sie rechtsbündig darunter. */
+.platz-aktionen { display: flex; gap: var(--s2); margin-left: auto; }
+.platz-aktionen:empty { display: none; }
+.platz-status { color: var(--ink-muted); font-size: var(--size-small); white-space: nowrap; flex-shrink: 0; }
+.platz-status::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--warning); }
+.platz-status.ok::before { background: var(--accent); }
+.einladung { align-items: stretch; }
+.qr { align-self: center; background: #FFFFFF; padding: 10px; border-radius: 8px; }
+.qr svg { display: block; width: min(72vw, 300px); height: auto; }
+/* Verbinden über den Link: nativer Fortschrittsbalken ohne Wert (läuft von selbst). */
+progress.laedt { width: 100%; height: 6px; accent-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { progress.laedt { display: none; } }
+.qr-laedt { width: min(72vw, 300px); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; color: #5C564B; font-size: var(--size-small); }
+.scanner { width: 100%; border-radius: 8px; background: #000; }
+.einladung textarea { width: 100%; box-sizing: border-box; font: 12px var(--family-mono); }
+.wahl.neu { border-style: dashed; }
+
+/* Spieltisch (Spec 010, Mockup „Spieltisch“, quer) */
+.spieltisch { position: fixed; inset: 0; height: auto; overflow: hidden; background: var(--felt); color: #E9F1EC; font-family: var(--family);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+.tisch-oval { position: absolute; left: 50%; top: 47%; width: min(46vw, 360px); height: min(56vh, 220px); transform: translate(-50%, -50%); border-radius: 50%; background: var(--felt-deep); }
+.tisch-kopf { position: absolute; left: 12px; right: 12px; top: 8px; display: flex; align-items: center; gap: 10px; z-index: 2; }
+.tisch-info { font-size: 14px; color: #B5CCC0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tisch-knopf { min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(233, 241, 236, .35); background: transparent; color: #E9F1EC; font: 600 14px var(--family); cursor: pointer; }
+.tisch-knopf.gross { min-height: 44px; }
+.tisch-knopf:focus-visible { outline: 2px solid #F2C14E; outline-offset: 2px; }
+.partei-marke { font-size: 14px; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* Spec 036: lange Namen kürzen statt Knöpfe zu verdrängen */
+.partei-marke::before, .gegner-marke::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; }
+.partei-marke.re::before, .gegner-marke.re::before { background: #7FA8E8; }
+.partei-marke.kontra::before, .gegner-marke.kontra::before { background: #E8876A; }
+/* Spec 023: Solo deutlich am Tisch. */
+.partei-marke.solo { font-weight: var(--weight-strong); }
+.partei-marke.solo::before { background: var(--solo-punkt); }
+.spielart-solo { position: relative; display: inline-block; border: 0; font: inherit; padding: 0 var(--s2); border-radius: var(--r-sm); background: var(--solo-flaeche); color: var(--on-solo-flaeche); font-weight: var(--weight-strong); }
+button.spielart-solo { cursor: pointer; }
+button.spielart-solo::after { content: ""; position: absolute; inset: -12px -4px; } /* Tippziel ≥ 44 px ohne Layoutänderung */
+.spielart-solo:focus-visible { outline: 2px solid #F2C14E; outline-offset: 2px; } /* auf dem Filz: highlight (DESIGN.md, Fokus) */
+.solo-schild { display: inline-block; margin-top: var(--s1); padding: 0 var(--s2); border-radius: var(--r-sm); background: var(--solo-flaeche); color: var(--on-solo-flaeche); font-size: var(--size-small); font-weight: var(--weight-strong); }
+.solo-ansage {
+  position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 6;
+  display: flex; flex-direction: column; align-items: center; gap: var(--s1);
+  width: max-content; max-width: min(80%, 420px); padding: var(--s3) var(--s5); border-radius: var(--r-lg); /* max-content: sonst begrenzt left: 50 % die Breite auf die halbe Fläche */
+  background: var(--solo-flaeche); color: var(--on-solo-flaeche); text-align: center; cursor: pointer;
+  box-shadow: 0 8px 24px rgb(0 0 0 / .3);
+  animation: solo-ein var(--motion-base) var(--ease-out);
+}
+@keyframes solo-ein { from { opacity: 0; transform: translate(-50%, -50%) scale(.96); } to { opacity: 1; transform: translate(-50%, -50%); } }
+.solo-ansage strong { font: var(--weight-strong) var(--size-h3) var(--family-display); }
+.solo-ansage > span { font-size: var(--size-small); }
+/* Spec 037: Trumpfreihe in der Ansage – Gruppen nebeneinander, Karten je Gruppe halb überlappend wie im Fächer. */
+.solo-ansage.normal { background: var(--paper); color: var(--ink); } /* wie .tisch-panel, hebt sich auch dunkel vom Filz ab */
+.trumpf-reihe { display: flex; flex-direction: column; align-items: center; gap: var(--s1); margin-top: var(--s1); }
+.trumpf-gruppen { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s1) var(--s3); }
+.trumpf-gruppe { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.trumpf-titel { font-size: var(--size-small); font-weight: var(--weight-strong); white-space: nowrap; }
+.trumpf-karten { display: flex; }
+.trumpf-karten .spielkarte.klein { width: 36px; height: 50px; flex: none; box-shadow: -1px 0 2px rgb(0 0 0 / .15); }
+.trumpf-karten .spielkarte.klein + .spielkarte.klein { margin-left: -18px; }
+.trumpf-karten .spielkarte.klein .rang { left: 3px; top: 2px; font-size: 12px; }
+.trumpf-karten .spielkarte.klein .sym-klein { left: 3px; top: 16px; width: 8px; height: 8px; }
+.trumpf-karten .spielkarte.klein .sym-gross { right: 3px; bottom: 4px; width: 14px; height: 14px; }
+.trumpf-hinweis { font-size: var(--size-small); }
+/* Spec 037: Mit Trumpfreihe reicht die Ansage über den Platz oben. Wie bei den Abfragen (Spec 033) ist er solange ausgeblendet, statt halb
+   hervorzuschauen; die Ansage nennt den Solisten selbst und schließt mit dem ersten Stich. */
+.spieltisch:has(.solo-ansage) .gegner.oben { visibility: hidden; }
+/* Quer und flach: Mit Reihe ist der Kasten zu hoch, um ihn mittig zu setzen. Er hängt direkt unter der Kopfzeile und endet über den Karten. */
+@media (max-height: 500px) {
+  .solo-ansage { top: 52px; transform: translateX(-50%); max-width: min(84%, 580px); padding: var(--s2) var(--s4); animation-name: solo-ein-oben; }
+}
+@keyframes solo-ein-oben { from { opacity: 0; transform: translateX(-50%) scale(.96); } to { opacity: 1; transform: translateX(-50%); } }
+/* Spec 037: Spielart ohne Solo antippbar (sieht aus wie Text, Tippziel ≥ 44 px). */
+.spielart-normal { position: relative; border: 0; padding: 0; background: none; font: inherit; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+.spielart-normal::after { content: ""; position: absolute; inset: -12px -4px; }
+.spielart-normal:focus-visible { outline: 2px solid #F2C14E; outline-offset: 2px; }
+.gegner { position: absolute; width: 150px; z-index: 1; }
+.gegner.links { left: 14px; top: 34%; }
+.gegner.rechts { right: 14px; top: 34%; text-align: right; }
+.gegner.links, .gegner.rechts { width: max-content; min-width: 150px; max-width: 200px; } /* Spec 036: Schilder wachsen nach innen statt über den Rand */
+.gegner.oben { left: 50%; top: 40px; transform: translateX(-50%); text-align: center; }
+.gegner-name { font-size: 16px; font-weight: 600; }
+.gegner-staerke { font-weight: 400; }
+.gegner.am-zug .gegner-name { color: #F2C14E; }
+.gegner.am-zug .gegner-name::after { content: " · am Zug"; font-size: 13px; font-weight: 400; }
+.gegner-info { font-size: 13px; color: #B5CCC0; }
+.gegner-warnung { font-size: 13px; font-weight: 600; color: #E9A553; }
+/* Spec 013: KI spielt für jemanden. Kein Alarm, nur ein Hinweis. */
+.gegner-ki { font-size: 13px; font-weight: 600; color: #B5CCC0; }
+.gegner-marke { margin-top: 4px; font-size: 14px; font-weight: 600; }
+/* Spec 036: „mit dir“ (hell, Haken) / „gegen dich“ (rötlich, ×). Zeichen als Maske, damit es kein Emoji wird. */
+.seite-marke { display: inline-flex; align-items: center; gap: var(--s1); margin-top: var(--s1); padding: 0 var(--s2); border-radius: var(--r-sm); font-size: var(--size-small); font-weight: var(--weight-strong); white-space: nowrap; }
+.seite-marke::before, .solo-schild.gegen::before { content: ""; flex: none; width: 12px; height: 12px; background: currentColor; -webkit-mask: var(--zeichen) center / contain no-repeat; mask: var(--zeichen) center / contain no-repeat; }
+.seite-marke.mit { background: var(--mit-flaeche); color: var(--on-mit-flaeche); --zeichen: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M5 12l5 5 9-10%27 fill=%27none%27 stroke=%27black%27 stroke-width=%273%27/%3E%3C/svg%3E"); }
+.seite-marke.gegen { background: var(--gegen-flaeche); color: var(--on-gegen-flaeche); }
+.seite-marke.gegen, .solo-schild.gegen { --zeichen: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M6 6l12 12M18 6L6 18%27 fill=%27none%27 stroke=%27black%27 stroke-width=%273%27/%3E%3C/svg%3E"); }
+.solo-schild.gegen { display: inline-flex; align-items: center; gap: var(--s1); }
+/* Spec 032: Platz oben – „Solo“ und Ansage/Partei in einer Zeile, damit der Block über der Tischmitte endet. */
+.gegner.oben { line-height: 1.3; width: max-content; max-width: 70vw; white-space: nowrap; } /* Spec 036: Schilder oben in einer Zeile */
+.gegner.oben .solo-schild, .gegner.oben .gegner-marke, .gegner.oben .seite-marke { vertical-align: middle; }
+.gegner.oben .solo-schild:not(.gegen), .gegner.oben .gegner-marke { display: inline-block; vertical-align: middle; margin-top: 2px; }
+.gegner.oben .solo-schild + .gegner-marke, .gegner.oben .seite-marke + .gegner-marke { margin-left: var(--s2); }
+.tisch-mitte { position: absolute; left: 50%; top: 47%; width: 230px; height: 170px; transform: translate(-50%, -50%); z-index: 2; } /* Spec 032: gelegte Karten über den Plätzen */
+.stich-platz { position: absolute; }
+.stich-platz.unten { left: 84px; top: 82px; }
+.stich-platz.oben { left: 84px; top: 0; }
+.stich-platz.links { left: 6px; top: 40px; }
+.stich-platz.rechts { left: 162px; top: 40px; }
+.stich-platz .spielkarte { animation: ploppen var(--motion-fast) ease-out; }
+.stich-text { position: absolute; left: 50%; bottom: -22px; transform: translateX(-50%); font-size: 13px; color: #B5CCC0; white-space: nowrap; }
+.tisch-status { position: absolute; left: 14px; bottom: 96px; z-index: 1; }
+.tisch-status .dran { font-size: 16px; font-weight: 600; color: #F2C14E; }
+.leise-hell { font-size: 13px; color: #B5CCC0; }
+.ansage { position: absolute; right: 14px; bottom: 96px; display: flex; gap: 6px; z-index: 2; }
+.hand-faecher { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); display: flex; align-items: flex-end; z-index: 1; }
+.hand-faecher .spielkarte + .spielkarte { margin-left: -22px; }
+.hand-faecher .spielkarte { color: #1C1A16; }
+/* Kein Einblenden der Teile beim Seitenwechsel: es würde die Zentrierung per transform überschreiben. */
+.spieltisch.seitenwechsel > * { animation: none; }
+.tisch-panel { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(460px, 92vw); max-height: 70vh; overflow: auto; box-sizing: border-box;
+  padding: 16px 18px; border-radius: 12px; background: var(--paper); color: var(--ink); display: flex; flex-direction: column; gap: 10px; z-index: 3;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .35); }
+.tisch-panel.klein { top: 30%; }
+/* Spec 016: Spielende mit „Spiel eintragen“ darf quer fast die ganze Höhe nehmen (667 × 375). */
+.tisch-panel.weiter-echt { box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .5); }
+.tisch-panel.ende { top: 50%; max-height: 92vh; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .5); }
+/* Spec 012: Rückkehr mit QR neben dem Text, damit es quer auf 375 px Höhe passt. */
+.tisch-panel.breit { width: min(600px, 94vw); max-height: 88vh; top: 50%; gap: 8px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .5); }
+/* Entscheidung: Die Gegner links und rechts (mit Zähler) bleiben lesbar. */
+.tisch-panel.schmal { width: min(460px, calc(100vw - 280px)); }
+@media (max-width: 700px) { .gegner-warnung .zaehler { display: block; } .gegner-warnung .trenner { display: none; } }
+.zurueck-qr { display: flex; gap: 14px; align-items: center; }
+.zurueck-qr .qr { padding: 6px; flex-shrink: 0; }
+.zurueck-qr .qr svg, .zurueck-qr .qr-laedt { width: min(56vh, 220px); }
+.zurueck-qr .spalte { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tisch-panel textarea { width: 100%; box-sizing: border-box; font: 12px var(--family-mono); }
+.tisch-panel .scanner { max-height: 40vh; object-fit: cover; }
+.uebernahme { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.tisch-knopf.hervor { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; background: #FBF8F1; border-color: #FBF8F1; color: #1C1A16; white-space: nowrap; }
+.tisch-panel h2 { margin: 0; font: 600 20px/1.15 var(--family-display); }
+.vorbehalt-stand { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--ink-muted); }
+.vorbehalt-kopf { flex-grow: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.solo-raster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.solo-raster .knopf { padding: 0 4px; }
+/* Spec 037: Mit Spaßsoli (bis 13) fünf Spalten, damit „Welcher Vorbehalt?“ quer ohne Scrollen passt. */
+.solo-raster.viele { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.solo-raster.viele .knopf { display: flex; flex-direction: column; justify-content: center; gap: 1px; font-size: 15px; line-height: 1.15; white-space: nowrap; }
+.solo-raster.viele .solo-unter { font-size: 12px; font-weight: var(--weight-regular); color: var(--ink-muted); }
+.solo-raster.viele [data-zeilenanfang] { grid-column-start: 1; }
+.tisch-meldung { position: absolute; left: 50%; top: 44px; transform: translateX(-50%); max-width: 80vw; padding: 8px 14px; border-radius: 8px;
+  background: var(--paper); color: var(--ink); font-size: 14px; z-index: 4; box-shadow: 0 6px 16px rgba(0, 0, 0, .3); }
+.hochkant { display: none; }
+.spieltisch .hochkant { position: absolute; inset: 0; z-index: 5; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  background: var(--felt); color: #E9F1EC; font-size: 18px; text-align: center; padding: 24px; }
+/* „Quer halten“ nur auf Touch-Geräten (Handy, Tablet). Am PC lässt sich ein Fenster nicht drehen; dort zählt nur die
+   Breite: Unter 700 px liefe der Fächer aus dem Bild (Live-Test 2026-11-07). Kleine Handys quer (667 px) sind Touch. */
+@media (orientation: portrait) and (pointer: coarse) { .spieltisch .hochkant.drehen { display: flex; } }
+@media (pointer: fine) and (max-width: 699px) { .spieltisch .hochkant.breiter { display: flex; } }
+/* Ausweg im Hinweis: als Knopf gesetzt, nicht als unterstrichener Link. */
+.spieltisch .hochkant a.tisch-knopf { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; text-decoration: none; }
+/* Spec 017 H: Wenig Höhe (Handy quer mit Browserleisten): Fenster oben und kompakt, die Kartenecken bleiben frei. */
+@media (max-height: 420px) {
+  /* Spec 029: Der Status links unten hat bis zu drei Zeilen („Deine Stiche“); die seitlichen Plätze rücken dafür höher. */
+  .gegner.links, .gegner.rechts { top: 26%; }
+  /* Spec 032: „… liegt vorn“ / „Stich an …“ direkt unter der unteren Karte, der Fächer etwas tiefer – der Text liegt auf keiner Karte.
+     Rang und kleines Symbol der Handkarten bleiben frei. (Am Zug steht die Angabe im Status, die Karten sind dann angehoben.) */
+  .stich-text { bottom: -19px; }
+  .hand-faecher { bottom: -22px; }
+  .tisch-panel:not(.ende):not(.breit) { top: 46px; transform: translateX(-50%); padding: 10px 14px; gap: 6px; max-height: calc(100% - 46px - 90px); }
+  .tisch-panel:not(.ende):not(.breit) h2 { font-size: 17px; }
+  .tisch-panel .erklaerung { display: none; }
+  /* Spec 033: „Welcher Vorbehalt?“ etwas breiter: Hochzeit und Partner-Wahl in einer Zeile. Die Plätze links und rechts reichen
+     dann mit langen Namen unter das Panel; sie sind solange ausgeblendet (die Stand-Zeile im Panel nennt alle drei). */
+  .tisch-panel.vorbehalt-wahl { width: min(520px, calc(100vw - 140px)); }
+  .tisch-panel.vorbehalt-wahl.viele-soli { width: min(620px, calc(100vw - 48px)); } /* Plätze links und rechts sind dabei ausgeblendet */
+  .spieltisch:has(.tisch-panel.vorbehalt-wahl) :is(.gegner.links, .gegner.rechts) { visibility: hidden; }
+  .tisch-panel.vorbehalt-wahl .chips .wahl { font-size: 15px; }
+  /* Spec 033: Die Abfrage liegt über dem Platz oben; sonst schaut ein Rest seines Namens darüber hervor. */
+  .spieltisch:has(.tisch-panel:not(.ende):not(.breit)) .gegner.oben { visibility: hidden; }
+}
+@media (max-height: 380px) {
+  .hand-faecher .spielkarte + .spielkarte { margin-left: -26px; }
+  .tisch-status { bottom: 88px; }
+  /* Spec 032: Die Ansage-Knöpfe bleiben über den angehobenen Karten – immer auf derselben Höhe, damit sie beim Zugwechsel nicht springen. */
+  .ansage { bottom: 96px; }
+}
+/* Spec 032: Sehr wenig Höhe (Android quer, 360 px): die Tischmitte etwas kleiner – sie passt dann zwischen Platz oben und Fächer. */
+@media (max-height: 370px) {
+  .tisch-mitte { transform: translate(-50%, -50%) scale(.92); }
+}
+/* Wer dran ist, hebt spielbare Karten an: Die Status-Zeile (mit „… liegt vorn“) rückt darüber (UI-Prüfung Sandbox). */
+.spieltisch[data-am-zug="ja"] .tisch-status { bottom: 112px; }
+.tisch-kopf .dehnen { flex-grow: 1; }
+.tisch-panel h2 { color: var(--ink); }
+.tisch-oval, .tisch-mitte { top: 51%; }
+/* Spec 042: iPhone quer im Browser mit sichtbaren Safari-Leisten (etwa 320 px): Zwischen Platz oben und angehobenem Fächer bleiben
+   rund 140 px – die Tischmitte samt „… liegt vorn“ passt dort nur kleiner hinein. */
+@media (max-height: 340px) {
+  .tisch-mitte { top: 52%; transform: translate(-50%, -50%) scale(.72); }
+  /* Die Verkleinerung trifft auch „… liegt vorn“: 16 px × .72 ≈ 11,5 px statt gut 9 px (Designer). Mehr passt nicht: Der Text liegt zwischen der unteren
+     Karte und dem Fächer (Test e2e/verdecken.spec.ts, 667 × 320). */
+  .tisch-mitte .stich-text { font-size: 16px; bottom: -23px; }
+}
+
+.wahl:disabled { opacity: .55; cursor: default; }
+
+/* Wizard als Schreiber (Spec 026): Block mit bis zu sechs Spalten, darunter klein „angesagt/gemacht“. */
+.block-zeile.wizard { grid-template-columns: 42px repeat(var(--spalten, 4), minmax(0, 1fr)) 4px; font-size: 17px; min-height: 52px; }
+.block-zeile.wizard > span, .block-zeile.wizard-kopf > span, .block-zeile.wizard-summe > span { padding-right: 4px; }
+.block-zeile.wizard > span:not(:first-child):not(:last-child) { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.block-zeile.kopfzeile.wizard-kopf, .block-zeile.summe.wizard-summe { grid-template-columns: 42px repeat(var(--spalten, 4), minmax(0, 1fr)) 4px; }
+.block-zeile .wizard-korrigiert { font-size: 12px; color: var(--ink-muted); }
+.block-zeile.summe.wizard-summe { font-size: 18px; }
+.block-zeile .wizard-ansage { font: var(--weight-regular) 13px var(--family); color: var(--ink-muted); }
+/* Schmale Handys: kleinere Zahlen, damit bei sechs Spalten auch „−230“ ganz passt (Designer 026). */
+@media (max-width: 380px) {
+  .block-zeile.wizard, .block-zeile.summe.wizard-summe { font-size: 15px; }
+  .block-zeile.wizard > span, .block-zeile.wizard-kopf > span, .block-zeile.wizard-summe > span { padding-right: 2px; }
+  .block-zeile .wizard-ansage { font-size: 12px; }
+}
+@media (max-width: 340px) {
+  .block-zeile.wizard, .block-zeile.summe.wizard-summe { font-size: 13px; }
+}
+.block-zeile .getroffen .wizard-ansage { color: var(--plus); font-weight: var(--weight-strong); }
+.block-zeile.wizard.offen { cursor: default; }
+.verteilung.wizard-verteilung { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wizard-liste { display: flex; flex-direction: column; }
+.wizard-zeile { display: flex; align-items: center; gap: var(--s2); min-height: 56px; border-bottom: 1px solid var(--line); }
+.wizard-name { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; font-weight: var(--weight-strong); }
+.wizard-name .leise { font-weight: var(--weight-regular); }
+.wizard-stepper { gap: var(--s1); flex: none; }
+.wizard-stepper .wert { width: 44px; }
+.wizard-punkte { flex: none; width: 52px; text-align: right; font: var(--weight-strong) 20px var(--family-display); font-variant-numeric: tabular-nums; }
+.wizard-punkte.plus { color: var(--plus); }
+.wizard-punkte.minus { color: var(--minus); }
+.wizard-punkte.null { color: var(--ink-muted); }
+.wizard-fehlt { color: var(--warning); font-weight: var(--weight-strong); }
+
+/* Spec 041: Profilbilder von der Homepage. Ohne Bild bleibt es beim Namen; mit Bild kein Sprung (Chip bleibt 44 px). */
+.avatar { flex: none; display: block; border-radius: 50%; object-fit: cover; background: var(--paper-line); }
+.avatar.mini { width: 24px; height: 24px; }
+.avatar.klein { width: 32px; height: 32px; }
+.avatar.liste { width: 40px; height: 40px; align-self: center; }
+.avatar.liste.leer { background: none; }
+.avatar.gross { width: 96px; height: 96px; position: relative; box-shadow: 0 0 0 3px rgb(233 241 236 / .5); }
+.chip.mit-avatar { padding-left: 6px; gap: var(--s2); }
+/* Spielblock: Mit Bild stehen alle Köpfe unten auf einer Linie und rechtsbündig über ihren Zahlen, wie ohne Bild (Designer 041). */
+.block-zeile.kopfzeile:has(.mit-avatar) { align-items: end; padding-bottom: var(--s2); }
+.block-zeile.kopfzeile .mit-avatar { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; }
+.block-zeile.kopfzeile .kopf-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Tisch: Bild neben dem ganzen Platz (Name und Kartenzahl), nicht in der Zeile – der Platz wird breiter, nicht höher (UI 041). */
+.gegner.mit-avatar { padding-left: 40px; }
+.gegner.mit-avatar > .avatar { position: absolute; left: 0; top: 2px; box-shadow: 0 0 0 2px rgb(233 241 236 / .6); }
+.gegner.rechts.mit-avatar { padding-left: 0; padding-right: 40px; }
+.gegner.rechts.mit-avatar > .avatar { left: auto; right: 0; }
+
+/* Spec 044: Punkteverlauf im Spielerprofil (Linie ohne Bibliothek). */
+.verlauf { margin: 0; display: flex; flex-direction: column; gap: var(--s1); padding: 10px 0; border-bottom: 1px solid var(--line); }
+.verlauf-flaeche { position: relative; max-width: 520px; }
+.verlauf-linie { display: block; width: 100%; height: auto; overflow: visible; }
+.verlauf-linie .null { stroke: var(--ink-muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.verlauf-linie .linie { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.verlauf-linie .punkt { fill: var(--accent); }
+.verlauf-null { position: absolute; right: 0; transform: translateY(-50%); font-size: var(--size-small); }
+/* Erstes und letztes Datum unter dem ersten und letzten Punkt (die Linie endet 48 von 320 Einheiten vor dem Rand). */
+.verlauf-achse { display: flex; justify-content: space-between; max-width: 520px; box-sizing: border-box; padding-right: 15%; font-size: var(--size-small); }
+.verlauf-wert { position: absolute; right: 0; transform: translateY(-50%); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; }
+
+/* Spec 048: Seite des Abends. Quer stehen die Partien links und die Knöpfe rechts. Marke „läuft“ ohne neue Farben. */
+.abend-teile { display: flex; flex-direction: column; gap: var(--s4); flex-grow: 1; }
+.abend-knoepfe { margin-top: auto; }
+.marke-laeuft { flex: none; align-self: center; padding: 2px var(--s2); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); color: var(--ink); font-size: var(--size-small); }
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Quer reichen 480 px nicht für zwei Spalten: Partien links, Knöpfe rechts (Spec 048, Bild 5-abend-quer). */
+  .seite.abend-seite { max-width: 760px; }
+  .abend-teile { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); align-items: start; }
+  .abend-knoepfe { margin-top: 0; }
+}
