@@ -13,6 +13,7 @@ export function pruefeBezug(typ, daten, k) {
     const spielerDa = (id) => typeof id === "string" && runde.spieler[id] !== undefined;
     switch (typ) {
         case "rundeUmbenannt":
+        case "rundeEntfernt":
         case "spielerAngelegt":
         case "profilGespeichert":
             return [];

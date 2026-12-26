@@ -1,8 +1,10 @@
-// Ereignisspeicher auf IndexedDB (Spec 000). Es wird nur angehängt, nie geändert oder gelöscht.
+// Ereignisspeicher auf IndexedDB (Spec 000). Es wird nur angehängt, nie geändert. Gelöscht wird nur auf ausdrücklichen Wunsch eine
+// ganze entfernte Runde („Endgültig löschen“, Spec 050).
 import { ohneZweitesAnlegen, pruefeDatei, vereinige, zaehleKonflikte } from "../kern/austausch.js";
 import { ausFormat1 } from "../kern/format1.js";
 import { pruefeForm } from "../kern/form.js";
 import { neueUlid } from "../kern/ulid.js";
+import { GERAET_JE_RUNDE } from "./geraeteKennung.js";
 export const DB_NAME = "kartenrunde";
 /** Spec 047: Datenbank von Dulle (gleiche Herkunft), nur zum Übernehmen. */
 export const DULLE_DB = "doppelkopf";
@@ -176,6 +178,35 @@ export class EreignisSpeicher {
         if (!ergebnis)
             throw new Error("Speichern fehlgeschlagen");
         return ergebnis;
+    }
+    /**
+     * Spec 050: alle Ereignisse einer Runde von diesem Gerät löschen, dazu ihre Geräte-ID (Spec 028), in einer Transaktion.
+     * Gibt die Zahl der gelöschten Ereignisse zurück. Alles in Callbacks derselben Transaktion (Fallstrick: kein `await`).
+     */
+    async loescheRunde(rundeId) {
+        const tx = this.db.transaction([EREIGNISSE, EINSTELLUNGEN], "readwrite");
+        let geloescht = 0;
+        const lauf = tx.objectStore(EREIGNISSE).index("runde").openCursor(rundeId);
+        lauf.onsuccess = () => {
+            const c = lauf.result;
+            if (!c)
+                return;
+            c.delete();
+            geloescht++;
+            c.continue();
+        };
+        const einst = tx.objectStore(EINSTELLUNGEN);
+        const kennung = einst.get(GERAET_JE_RUNDE);
+        kennung.onsuccess = () => {
+            const wert = kennung.result?.wert;
+            if (wert && typeof wert === "object" && Object.hasOwn(wert, rundeId)) {
+                const rest = { ...wert };
+                delete rest[rundeId];
+                einst.put({ name: GERAET_JE_RUNDE, wert: rest });
+            }
+        };
+        await fertig(tx);
+        return geloescht;
     }
     async einstellung(name) {
         const tx = this.db.transaction(EINSTELLUNGEN, "readonly");

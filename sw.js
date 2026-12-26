@@ -1,7 +1,7 @@
 // Service Worker (Spec 001): speichert alle App-Dateien und liefert sie offline aus.
 // VERSION und DATEIEN setzt werkzeuge/bauen.mjs beim Bauen ein.
 
-const VERSION = "0.1.0-7f169c05b4";
+const VERSION = "0.1.0-ee397c5b89";
 const DATEIEN = [
   "./",
   "./app/kern/abrechnung.js",
@@ -93,6 +93,7 @@ const DATEIEN = [
   "./app/oberflaeche/dom.js",
   "./app/oberflaeche/dulleUebernahme.js",
   "./app/oberflaeche/einladungScan.js",
+  "./app/oberflaeche/entfernenSperre.js",
   "./app/oberflaeche/export.js",
   "./app/oberflaeche/foto.js",
   "./app/oberflaeche/installHilfe.js",

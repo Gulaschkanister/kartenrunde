@@ -5,6 +5,7 @@
 export const EREIGNIS_TYPEN = [
     "rundeAngelegt",
     "rundeUmbenannt",
+    "rundeEntfernt",
     "spielerAngelegt",
     "spielerUmbenannt",
     "spielerAusgeblendet",

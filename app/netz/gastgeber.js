@@ -1330,12 +1330,12 @@ export class Gastgeber {
             const bis = start >= 0 ? start : this.ereignisse.length;
             const ab = this.verteilt.get(p) ?? 0;
             if (ab < bis)
-                this.sendeInPaketen(p, this.ereignisse.slice(ab, bis).filter((e) => e.runde === this.o.rundeId));
+                this.sendeInPaketen(p, this.ereignisse.slice(ab, bis).filter((e) => e.runde === this.o.rundeId && e.typ !== "rundeEntfernt"));
             this.verteilt.set(p, Math.max(ab, bis));
             return;
         }
         const ab = this.verteilt.get(p) ?? 0;
-        this.sendeInPaketen(p, this.ereignisse.slice(ab).filter((e) => e.runde === this.o.rundeId));
+        this.sendeInPaketen(p, this.ereignisse.slice(ab).filter((e) => e.runde === this.o.rundeId && e.typ !== "rundeEntfernt"));
         this.verteilt.set(p, this.ereignisse.length);
     }
     /** Spec 021 B: Eine Nachricht bleibt unter 256 KB; die Runde geht deshalb in Paketen (leer: eine leere Nachricht). */

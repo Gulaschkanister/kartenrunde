@@ -2,7 +2,9 @@
 import { filzkopf, installAnleitung, kurzanleitung, meldung } from "../bausteine.js";
 import { ladenKnopf } from "../sicherung.js";
 import { speicherText } from "../../speicher/persistenz.js";
-import { h } from "../dom.js";
+import { datumKurz, h, heute } from "../dom.js";
+import { zurueckholen } from "./runde.js";
+import { tischInRunde, vergissStandDerRunde } from "../tisch.js";
 import { alleKartensaetze, istEigener, karte, kartensatz, loescheKartensatz, speichereKartensatz, waehleKartensatz } from "../karten.js";
 import { pruefeKartensatz } from "../../kern/kartensatz.js";
 import { neueUlid } from "../../kern/ulid.js";
@@ -17,6 +19,42 @@ import { bilderAnzahl, bilderLoeschen, bilderStand, profilbilderAn, setzeProfilb
 import { pruefeAdresse } from "../../netz/export.js";
 const VORSCHAU = ["herz-A-a", "herz-10-a", "herz-K-a", "herz-D-a", "herz-B-a", "herz-9-a"];
 const FARBEN = ["kreuz-D-a", "pik-D-a", "herz-D-a", "karo-D-a"];
+/** Spec 050: Einstellungen › Entfernte Runden (nur, wenn es welche gibt): zurückholen oder endgültig löschen. */
+function entfernteRundenBereich(app) {
+    const runden = app.entfernteRunden();
+    if (runden.length === 0)
+        return null;
+    return h("section", { class: "gruppe", "aria-labelledby": "entfernt-titel" }, h("h2", { id: "entfernt-titel" }, "Entfernte Runden"), h("div", { class: "liste", "data-entfernte-runden": "" }, runden.map((r) => {
+        const abende = Object.values(r.abende).filter((a) => !a.verworfen).length;
+        return h("div", { class: "entfernt-zeile", "data-entfernt": r.id }, h("span", { class: "eintrag-text" }, h("span", { class: "eintrag-titel" }, r.name), h("span", { class: "leise" }, `${abende} ${abende === 1 ? "Abend" : "Abende"}${r.entferntAm ? ` · entfernt am ${datumKurz(heute(new Date(r.entferntAm)))}` : ""}`)), h("button", { class: "knopf", "data-fokus": `zurueckholen-${r.id}`, onclick: () => void zurueckholen(app, r) }, "Zurückholen"), h("button", { class: "knopf text gefahr", "data-fokus": `loeschen-${r.id}`, "aria-haspopup": "dialog", onclick: () => app.zeigeBlatt(loeschenBlatt(app, r)) }, "Endgültig löschen"));
+    })));
+}
+function loeschenBlatt(app, r) {
+    if (tischInRunde(r.id)) {
+        return h("div", { class: "gruppe", "data-endgueltig-gesperrt": "" }, h("h2", {}, `Runde „${r.name}“ endgültig löschen?`), h("p", { style: "margin: 0" }, "Auf diesem Gerät läuft noch ein Tisch dieser Runde. Erst den Tisch schließen, dann lässt sich die Runde löschen."), h("a", { class: "knopf haupt", href: "#/", onclick: () => app.zeigeBlatt(null) }, "Zur Startseite"), h("button", { class: "knopf text", onclick: () => app.zeigeBlatt(null) }, "Abbrechen"));
+    }
+    return h("div", { class: "gruppe", "data-endgueltig": "" }, h("h2", {}, `Runde „${r.name}“ endgültig löschen?`), h("p", { style: "margin: 0" }, "Alle Abende und Spiele dieser Runde werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. "
+        + "Liegt die Runde noch auf einem anderen Gerät oder in einer Sicherung, bleibt sie dort."), h("button", { class: "knopf gefahr", "data-fokus": "endgueltig-ja", onclick: async () => {
+            app.zeigeBlatt(null);
+            // Inzwischen zurückgeholt (Rückgängig, anderes Gerät)? Dann nichts löschen.
+            if (!app.projektion[r.id]?.entfernt) {
+                app.melde(`Runde „${r.name}“ ist wieder da und wurde nicht gelöscht.`, "info");
+                return;
+            }
+            if (tischInRunde(r.id)) {
+                app.melde("Auf diesem Gerät läuft ein Tisch dieser Runde. Erst den Tisch schließen, dann lässt sich die Runde löschen.");
+                return;
+            }
+            try {
+                await app.loescheRundeEndgueltig(r.id);
+                vergissStandDerRunde(r.id);
+                app.melde(`Runde „${r.name}“ ist von diesem Gerät gelöscht.`, "info");
+            }
+            catch {
+                app.melde("Die Runde konnte nicht gelöscht werden. Bitte noch einmal versuchen.");
+            }
+        } }, "Endgültig löschen"), h("button", { class: "knopf text", "data-erstfokus": "", onclick: () => app.zeigeBlatt(null) }, "Abbrechen"));
+}
 export function einstellungen(app, teile = []) {
     const aktuell = kartensatz().id;
     // Spec 019 B: „TURN eintragen“ führt hierher (#/einstellungen/verbindung) und öffnet den Abschnitt.
@@ -34,7 +72,7 @@ export function einstellungen(app, teile = []) {
     h("section", { class: "gruppe", "aria-labelledby": "hilfe-titel" }, h("h2", { id: "hilfe-titel" }, "Hilfe"), kurzanleitung(true)), h("section", { class: "gruppe", "aria-labelledby": "app-titel" }, h("h2", { id: "app-titel" }, "Als App installieren"), app.alsApp ? h("p", { class: "leise", style: "margin: 0" }, "Kartenrunde läuft schon als App.") : installAnleitung(app)), 
     // Spec 018: eine Runde aus einer Sicherungsdatei laden (früher auf der Startseite).
     // Spec 022 B: Behält der Browser die Daten? Sonst regelmäßig als Datei sichern.
-    h("section", { class: "gruppe", "aria-labelledby": "datei-titel" }, h("h2", { id: "datei-titel" }, "Sicherung"), h("p", { class: "leise", style: `margin: 0${app.persistenz === "dauerhaft" ? "" : "; color: var(--warning)"}`, "data-speicher": app.persistenz }, speicherText(app.persistenz)), h("p", { class: "leise", style: "margin: 0" }, "Eine Runde aus einer Sicherungsdatei übernehmen, z. B. von einem anderen Handy."), ladenKnopf(app)), h("section", { class: "gruppe", "aria-labelledby": "kartensatz-titel" }, h("h2", { id: "kartensatz-titel" }, "Kartensatz"), h("div", { class: "liste-saetze", role: "radiogroup", "aria-labelledby": "kartensatz-titel" }, alleKartensaetze().map((satz) => h("button", {
+    h("section", { class: "gruppe", "aria-labelledby": "datei-titel" }, h("h2", { id: "datei-titel" }, "Sicherung"), h("p", { class: "leise", style: `margin: 0${app.persistenz === "dauerhaft" ? "" : "; color: var(--warning)"}`, "data-speicher": app.persistenz }, speicherText(app.persistenz)), h("p", { class: "leise", style: "margin: 0" }, "Eine Runde aus einer Sicherungsdatei übernehmen, z. B. von einem anderen Handy."), ladenKnopf(app)), entfernteRundenBereich(app), h("section", { class: "gruppe", "aria-labelledby": "kartensatz-titel" }, h("h2", { id: "kartensatz-titel" }, "Kartensatz"), h("div", { class: "liste-saetze", role: "radiogroup", "aria-labelledby": "kartensatz-titel" }, alleKartensaetze().map((satz) => h("button", {
         class: "wahl satz-wahl", role: "radio", "aria-checked": String(satz.id === aktuell), "data-fokus": `satz-${satz.id}`,
         onclick: () => { waehleKartensatz(satz.id); app.zeichne(); },
     }, h("span", { class: "satz-kopf" }, h("strong", {}, satz.name), h("span", { class: "leise" }, satz.beschreibung)), h("span", { class: "satz-reihe", "aria-hidden": "true" }, VORSCHAU.map((id) => karte(id, { groesse: "klein", satz }))), h("span", { class: "satz-reihe", "aria-hidden": "true" }, FARBEN.map((id) => karte(id, { groesse: "klein", satz })))))), 

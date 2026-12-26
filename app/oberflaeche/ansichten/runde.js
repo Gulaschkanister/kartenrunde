@@ -8,12 +8,19 @@ import { sicherungsBereich } from "../sicherung.js";
 import { euro } from "../../kern/abrechnung.js";
 import { abendRechnung, laufendePartie } from "../../kern/spiele/index.js";
 import { spielWahlBlatt } from "./abend.js";
+import { entfernenSperre } from "../entfernenSperre.js";
+import { tischInRunde } from "../tisch.js";
 let ausgeblendeteZeigen = false;
 /** Spec 018: Nach „Runde anlegen“ öffnet die Runde einmal die Spielwahl. */
 export const WIE_SPIELT_IHR = "kartenrunde.wieSpieltIhr";
 export function runde(app, teile) {
     const rundeId = teile[1] ?? "";
     const r = app.runde(rundeId);
+    const weg = r ? undefined : app.projektion[rundeId];
+    if (weg?.entfernt) {
+        // Spec 050: alter Link auf eine entfernte Runde
+        return h("div", { class: "seite" }, kopf(`Runde „${weg.name}“ ist entfernt`, null), meldung(app), h("p", { class: "leise" }, "Sie erscheint nicht auf der Startseite und nicht in der Statistik."), h("button", { class: "knopf haupt", "data-fokus": "zurueckholen", onclick: () => void zurueckholen(app, weg) }, "Zurückholen"), h("a", { class: "knopf", href: "#/" }, "Zur Startseite"));
+    }
     if (!r)
         return h("div", { class: "seite" }, kopf("Runde nicht gefunden", null), h("a", { class: "knopf", href: "#/" }, "Zur Startseite"));
     if (leseLokal(WIE_SPIELT_IHR) === r.id) {
@@ -40,7 +47,39 @@ export function runde(app, teile) {
         onclick: () => app.zeigeBlatt(spielerBlatt(app, r, s.id, true)),
     }, avatar(s.id, "klein"), s.name)), h("button", { class: "chip neu", "data-fokus": "spieler-anlegen", onclick: () => app.zeigeBlatt(spielerAnlegenBlatt(app, r)) }, "+ Spieler anlegen")), h("div", { class: "leise" }, spieler.length > 0 ? "Antippen zum Umbenennen, für Statistik oder Ausblenden" : "Lege die Spieler eurer Runde an, für Doppelkopf mindestens vier, für Wizard drei.", anzahlAusgeblendet > 0
         ? [" · ", h("button", { class: "knopf text leise", style: "min-height: 0", onclick: () => { ausgeblendeteZeigen = !ausgeblendeteZeigen; app.zeichne(); } }, ausgeblendeteZeigen ? "ausgeblendete verbergen" : `${anzahlAusgeblendet} ausgeblendet`)]
-        : null)), sicherungsBereich(app, r));
+        : null)), sicherungsBereich(app, r), 
+    // Spec 050: ganz unten, klein und in Gefahrfarbe, damit er nicht mit „Abend beginnen“ konkurriert.
+    h("button", { class: "knopf text gefahr", "data-fokus": "runde-entfernen", "aria-haspopup": "dialog", style: "align-self: flex-start", onclick: () => app.zeigeBlatt(entfernenBlatt(app, r)) }, "Runde entfernen"));
+}
+/** Spec 050: Rückfrage mit echten Zahlen; während hier gespielt wird, geht es erst zum Abend. */
+function entfernenBlatt(app, r) {
+    const offen = app.offenerAbend(r.id, true);
+    const sperre = entfernenSperre(tischInRunde(r.id), offen ? { abendId: offen.abend.id, laufendePartieId: offen.laufend?.id } : undefined, offen?.laufend !== undefined && app.istHier(offen.laufend.schreibendesGeraet, r.id));
+    if (sperre) {
+        return h("div", { class: "gruppe", "data-entfernen-gesperrt": "" }, h("h2", {}, `Runde „${r.name}“ entfernen?`), h("p", { style: "margin: 0" }, sperre.text), h("a", { class: "knopf haupt", href: sperre.ziel, "data-fokus": "zum-abend", onclick: () => app.zeigeBlatt(null) }, sperre.knopf), h("button", { class: "knopf text", onclick: () => app.zeigeBlatt(null) }, "Abbrechen"));
+    }
+    const abende = Object.values(r.abende).filter((a) => !a.verworfen).length;
+    const partien = Object.values(r.partien).filter((p) => !p.verworfen).length;
+    const spieler = Object.values(r.spieler).filter((s) => !s.zusammengefuehrtIn).length;
+    const zahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+    return h("div", { class: "gruppe", "data-entfernen": "" }, h("h2", {}, `Runde „${r.name}“ entfernen?`), h("p", { style: "margin: 0" }, `${zahl(abende, "Abend", "Abende")}, ${zahl(partien, "Partie", "Partien")}, ${zahl(spieler, "Spieler", "Spieler")}. `
+        + "Die Runde verschwindet auf diesem Gerät von der Startseite und aus der Statistik. Ein anderes Gerät übernimmt das, wenn es eine Sicherung von hier lädt. "
+        + "Zurückholen kannst du sie unter Einstellungen › Entfernte Runden."), h("button", { class: "knopf gefahr", "data-fokus": "entfernen-ja", onclick: () => void entfernen(app, r) }, "Runde entfernen"), h("button", { class: "knopf text", "data-erstfokus": "", onclick: () => app.zeigeBlatt(null) }, "Abbrechen"));
+}
+async function entfernen(app, r) {
+    app.zeigeBlatt(null);
+    if (!(await app.setzeEntfernt(r.id, true)))
+        return;
+    app.geheZu("/");
+    app.zeigeHinweisAktion(`Runde „${r.name}“ entfernt`, "Rückgängig", () => void zurueckholen(app, r, true));
+}
+/** Spec 050: zurückholen (aus dem Hinweis „Rückgängig“, aus den Einstellungen oder über einen alten Link). */
+export async function zurueckholen(app, r, still = false) {
+    app.verwerfeHinweisAktion();
+    if (!(await app.setzeEntfernt(r.id, false)))
+        return;
+    if (!still)
+        app.melde(`Runde „${r.name}“ ist wieder da.`, "info");
 }
 /** Ein Abend in der Liste: Datum, Partien kurz, rechts das Geld des Besten (sonst seine Punkte oder der Sieger). */
 function abendZeile(r, a) {

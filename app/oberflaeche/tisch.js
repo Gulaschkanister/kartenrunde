@@ -169,6 +169,11 @@ async function ladeVersion() {
 export function tisch() { return aktiv; }
 export function gespeicherterTisch() { return offenerTisch; }
 export function letzterStand() { return leseLokal(LETZTER_STAND); }
+/** Spec 050: Beim endgültigen Löschen einer Runde den gemerkten Stand als Mitspieler mit vergessen. */
+export function vergissStandDerRunde(rundeId) {
+    if (letzterStand()?.tisch.rundeId === rundeId)
+        schreibeLokal(LETZTER_STAND, null);
+}
 /** Beim Start: Hatte dieses Gerät einen Tisch eröffnet, der noch läuft? */
 export async function ladeOffenenTisch(app) {
     offenerTisch = (await app.speicher.einstellung(GESPEICHERT)) ?? null;
@@ -226,6 +231,9 @@ function starteUhr(app) {
 export async function eroeffne(app, rundeId, profil, eigenerSpielerId, eigenerPlatz = 1, zustand, uebernahme, ohneRaum = false) {
     // Ein vorgemerktes Spiel (Schreiber, „Rückgängig“) gehört schon zum Abend: erst speichern, dann den Tisch aufbauen.
     await app.festschreiben();
+    // Spec 050: Ein Tisch einer hier entfernten Runde (z. B. nach einer Übernahme) holt die Runde zurück.
+    if (app.projektion[rundeId]?.entfernt)
+        await app.setzeEntfernt(rundeId, false);
     const ereignisse = (await app.speicher.alle()).filter((e) => e.runde === rundeId);
     const seed = testSeeds();
     const v = await ladeVersion();
@@ -324,6 +332,12 @@ export const UEBEN_STAERKE = "kartenrunde.uebenStaerke";
 /** Spec 039: Ist das die Übungsrunde (markiert oder als solche gemerkt)? */
 export function istUebungsRunde(app, rundeId) {
     return app.runde(rundeId)?.uebung === true || leseLokal(UEBEN) === rundeId;
+}
+/** Spec 050: Läuft auf diesem Gerät ein Tisch der Runde oder ist einer gemerkt (Gastgeber oder Gast)? */
+/** Spec 050: Runden, die gerade am Tisch zurückgeholt werden (nur ein Ereignis, auch wenn mehrere Stände kommen). */
+const wirdZurueckgeholt = new Set();
+export function tischInRunde(rundeId) {
+    return aktiv?.rundeId === rundeId || offenerTisch?.rundeId === rundeId || letzterStand()?.tisch.rundeId === rundeId;
 }
 /** Spec 039: Läuft schon ein Übungsabend (Tisch offen oder Abend nicht abgeschlossen)? Dann geht es ohne Stärke-Frage weiter. */
 export function uebenLaeuft(app) {
@@ -627,20 +641,26 @@ function neuerClient(app, kanal, fp, gastgeber, nachfolger = false) {
         // genau dieser Verbindung signiert beantworten (gebunden an die DTLS-Fingerabdrücke, kein Weiterreichen).
         ...(fp ? { pruefeGastgeber: qrGastgeberPruefung(fp) } : {}),
         // Spec 030, Abgleich: eigene Ereignisse der Runde, die der Gastgeber nicht hat (nie aus der laufenden Sitzung).
-        ergaenzung: async (rundeId, ids, laufend) => (await app.speicher.alle()).filter((e) => e.runde === rundeId && !ids.has(e.id) && e.partie !== laufend),
+        // Spec 050: „Runde entfernen“ gilt je Gerät und geht nicht über den Tisch.
+        ergaenzung: async (rundeId, ids, laufend) => (await app.speicher.alle()).filter((e) => e.runde === rundeId && !ids.has(e.id) && e.partie !== laufend && e.typ !== "rundeEntfernt"),
         // Spec 027: Token und Schlüssel nur an den Gastgeber des eigenen Tischs.
         vertraut: ablage.vertraut,
         tokenFuer: ablage.tokenFuer,
         merkeTisch: ablage.merkeTisch,
         merkeToken: ablage.merkeToken,
         uebernimm: async (ereignisse) => {
-            await app.speicher.fuegeHinzu(ereignisse);
+            await app.speicher.fuegeHinzu(ereignisse.filter((e) => e.typ !== "rundeEntfernt"));
             await app.ladeNeu();
         },
         // Nach einer Übergabe ist dieses Gerät Gastgeber: Dann gibt es keinen Mitspieler-Stand mehr zu merken.
         merkeStand: (tisch, sicht) => {
             if (aktiv?.rolle === "gastgeber")
                 return;
+            // Spec 050: Wer an einem Tisch einer hier entfernten Runde sitzt, bekommt die Runde zurück.
+            if (app.projektion[tisch.rundeId]?.entfernt && !wirdZurueckgeholt.has(tisch.rundeId)) {
+                wirdZurueckgeholt.add(tisch.rundeId);
+                void app.setzeEntfernt(tisch.rundeId, false).finally(() => wirdZurueckgeholt.delete(tisch.rundeId));
+            }
             schreibeLokal(LETZTER_STAND, tisch.beendet ? null : { tisch, sicht });
             if (tisch.beendet)
                 tischSchluesselVergessen(app, tisch.tischId);

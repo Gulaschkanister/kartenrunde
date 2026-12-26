@@ -13,7 +13,7 @@ export function projiziere(ereignisse) {
     return projektion;
 }
 function projiziereRunde(rundeId, ereignisse) {
-    const runde = { id: rundeId, name: UNBEKANNTER_NAME, spieler: {}, abende: {}, partien: {}, profile: {}, unbekannt: 0, uebung: false };
+    const runde = { id: rundeId, name: UNBEKANNTER_NAME, spieler: {}, abende: {}, partien: {}, profile: {}, unbekannt: 0, uebung: false, entfernt: false };
     const zusammenfuehrungen = new Map();
     const aufgehoben = new Set();
     const rundenEreignisse = ereignisse.filter((e) => !PARTIE_TYPEN.has(e.typ) && !ABEND_TYPEN.has(e.typ)).sort(nachZeit);
@@ -31,6 +31,13 @@ function projiziereRunde(rundeId, ereignisse) {
                 break;
             case "rundeUmbenannt":
                 runde.name = b.daten.name;
+                break;
+            case "rundeEntfernt":
+                runde.entfernt = b.daten.entfernt;
+                if (runde.entfernt)
+                    runde.entferntAm = b.zeit;
+                else
+                    delete runde.entferntAm;
                 break;
             case "spielerAngelegt":
             case "spielerUmbenannt": {

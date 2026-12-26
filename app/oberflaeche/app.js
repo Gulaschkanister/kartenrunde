@@ -7,6 +7,12 @@ import { neueUlid } from "../kern/ulid.js";
 import { h } from "./dom.js";
 export const RUECKGAENGIG_MS = 5000;
 const AUSSTEHEND = "kartenrunde.ausstehend";
+/** Spec 050: Projektion ohne entfernte Runden. */
+function ohneEntfernte(p) {
+    if (!Object.values(p).some((r) => r.entfernt))
+        return p;
+    return Object.fromEntries(Object.entries(p).filter(([, r]) => !r.entfernt));
+}
 export class App {
     speicher;
     kennung;
@@ -29,6 +35,13 @@ export class App {
     /** Nur beim allerersten Zeichnen true: Dann springt der Start direkt in einen offenen Abend. */
     ersteAnsicht = true;
     timer;
+    /** Spec 050: Hinweis mit Aktion (z. B. „Rückgängig“). Gilt nur auf der Seite, auf der er entstand, und nie über einem Blatt. */
+    hinweisAktion = null;
+    verwerfeHinweisAktion() {
+        clearTimeout(this.hinweisTimer);
+        this.hinweisAktion = null;
+    }
+    hinweisTimer;
     constructor(speicher, 
     /** Spec 028: Geräte-ID je Runde (und die feste aus früheren Fassungen). */
     kennung, wurzel, routen) {
@@ -60,7 +73,38 @@ export class App {
     }
     /** Projektion inklusive eines noch nicht gespeicherten Spiels, damit es sofort im Spielblock steht. */
     get sicht() {
-        return this.ausstehend ? projiziere([...this.ereignisse, this.ausstehend.ereignis]) : this.projektion;
+        // Spec 050: Entfernte Runden gibt es für die Oberfläche nicht (Startseite, Statistik, Weiterspielen, Üben).
+        return ohneEntfernte(this.ausstehend ? projiziere([...this.ereignisse, this.ausstehend.ereignis]) : this.projektion);
+    }
+    /** Spec 050: entfernte Runden (für Einstellungen › Entfernte Runden), zuletzt entfernte zuerst. */
+    entfernteRunden() {
+        return Object.values(this.projektion).filter((r) => r.entfernt).sort((a, b) => (b.entferntAm ?? "").localeCompare(a.entferntAm ?? ""));
+    }
+    /** Spec 050: Runde entfernen oder zurückholen (ein Ereignis, kommt mit Abgleich, Sicherung und Export mit). */
+    async setzeEntfernt(rundeId, entfernt) {
+        if ((await this.speichere("rundeEntfernt", { entfernt }, { runde: rundeId })) === null)
+            return false;
+        // Ein Ereignis mit späterer Zeit (Uhr eines anderen Geräts geht vor) gewinnt; dann ehrlich melden statt Erfolg.
+        if ((this.projektion[rundeId]?.entfernt ?? false) !== entfernt) {
+            this.melde(`Das ging nicht: Ein anderes Gerät hat die Runde später ${entfernt ? "zurückgeholt" : "entfernt"}. Seine Uhr geht vermutlich vor.`);
+            return false;
+        }
+        return true;
+    }
+    /** Spec 050: alle Ereignisse einer (entfernten) Runde von diesem Gerät löschen. */
+    async loescheRundeEndgueltig(rundeId) {
+        await this.festschreiben();
+        await this.speicher.loescheRunde(rundeId);
+        this.kennung.vergiss(rundeId);
+        vergissLokaleDerRunde(rundeId);
+        await this.ladeNeu();
+        this.zeichne();
+    }
+    zeigeHinweisAktion(text, knopf, aktion) {
+        clearTimeout(this.hinweisTimer);
+        this.hinweisAktion = { text, knopf, aktion, ort: location.hash };
+        this.hinweisTimer = setTimeout(() => { this.hinweisAktion = null; this.zeichne(); }, RUECKGAENGIG_MS);
+        this.zeichne();
     }
     runde(id) {
         return this.sicht[id];
@@ -226,8 +270,9 @@ export class App {
     zeigeBlatt(inhalt) {
         this.blatt = inhalt;
         this.zeichne();
+        // Spec 050: Rückfragen mit Gefahrknopf legen den Fokus auf „Abbrechen“ (data-erstfokus).
         if (inhalt)
-            this.wurzel.querySelector(".blatt input, .blatt button")?.focus();
+            (this.wurzel.querySelector(".blatt [data-erstfokus]") ?? this.wurzel.querySelector(".blatt input, .blatt button"))?.focus();
     }
     melde(text, art = "fehler") {
         this.meldung = text;
@@ -258,6 +303,13 @@ export class App {
             this.blattHuelle = null;
         if (this.ausstehend) {
             knoten.push(h("div", { class: "toast", role: "status" }, h("span", { class: "text" }, this.ausstehend.text), h("button", { "data-fokus": "rueckgaengig", onclick: () => this.rueckgaengigKlick() }, "Rückgängig")));
+        }
+        else if (this.hinweisAktion && (this.hinweisAktion.ort !== location.hash || this.blatt)) {
+            this.verwerfeHinweisAktion();
+        }
+        else if (this.hinweisAktion) {
+            const { text, knopf, aktion } = this.hinweisAktion;
+            knoten.push(h("div", { class: "toast", role: "status" }, h("span", { class: "text" }, text), h("button", { "data-fokus": "hinweis-aktion", onclick: () => { clearTimeout(this.hinweisTimer); this.hinweisAktion = null; aktion(); } }, knopf)));
         }
         else if (this.updateBereit && !teile.includes("eintragen")) {
             const neuLaden = this.updateBereit;
@@ -308,6 +360,25 @@ export class App {
     }
 }
 // ---------- localStorage (nur Einstellungen und Entwürfe, nie Ereignisse dauerhaft) ----------
+/**
+ * Spec 050 AK5: Einstellungen je Runde in localStorage (Schlüssel „kartenrunde.….<rundeId>“) und Verweise auf die Runde
+ * (Übungsrunde, „Wie spielt ihr?“) beim endgültigen Löschen mit entfernen.
+ */
+export function vergissLokaleDerRunde(rundeId) {
+    try {
+        const weg = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!k?.startsWith("kartenrunde."))
+                continue;
+            if (k.endsWith(`.${rundeId}`) || leseLokal(k) === rundeId)
+                weg.push(k);
+        }
+        for (const k of weg)
+            localStorage.removeItem(k);
+    }
+    catch { /* localStorage gesperrt: nichts zu tun */ }
+}
 export function leseLokal(schluessel) {
     try {
         const text = localStorage.getItem(schluessel);

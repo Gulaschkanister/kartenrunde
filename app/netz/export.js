@@ -53,6 +53,18 @@ export function zielAus(adresse) {
 export function uebungsRunden(alle) {
     return new Set(alle.filter((e) => e.typ === "rundeAngelegt" && e.daten?.uebung === true).map((e) => e.runde));
 }
+/** Spec 050: Runden, deren letztes `rundeEntfernt` (nach `zeit`, dann `id`) `entfernt: true` sagt. */
+export function entfernteRunden(alle) {
+    const letzte = new Map();
+    for (const e of alle) {
+        if (e.typ !== "rundeEntfernt")
+            continue;
+        const da = letzte.get(e.runde);
+        if (!da || e.zeit > da.zeit || (e.zeit === da.zeit && e.id > da.id))
+            letzte.set(e.runde, e);
+    }
+    return new Set([...letzte].filter(([, e]) => e.daten?.entfernt === true).map(([r]) => r));
+}
 const kodierer = new TextEncoder();
 const bytes = (x) => kodierer.encode(JSON.stringify(x)).length;
 /**
@@ -61,11 +73,13 @@ const bytes = (x) => kodierer.encode(JSON.stringify(x)).length;
  */
 export function pakete(alle, bestaetigt, groesse = PAKET, maxBytes = PAKET_BYTES) {
     const uebung = uebungsRunden(alle);
+    const entfernt = entfernteRunden(alle);
     const runden = [...new Set(alle.map((e) => e.runde))].filter((id) => !uebung.has(id)).sort();
     const ergebnis = [];
     for (const rundeId of runden) {
         const datei = exportiere(rundeId, alle);
-        const offen = datei.ereignisse.filter((e) => !bestaetigt.has(e.id));
+        // Spec 050: Von einer entfernten Runde geht nur das Entfernen selbst, damit die Homepage sie herausnehmen kann.
+        const offen = datei.ereignisse.filter((e) => !bestaetigt.has(e.id) && (!entfernt.has(rundeId) || e.typ === "rundeEntfernt"));
         const rahmen = bytes({ ...datei, ereignisse: [] });
         let teil = [];
         let summe = rahmen;

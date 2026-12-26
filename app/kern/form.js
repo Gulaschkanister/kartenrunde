@@ -227,6 +227,7 @@ function endstand(d) {
 const PRUEFER = {
     rundeAngelegt: (d) => [...text(d, "name", 1, 40), ...optional(d, "uebung", () => (d["uebung"] === true ? [] : ["uebung: nur true"]))],
     rundeUmbenannt: (d) => text(d, "name", 1, 40),
+    rundeEntfernt: (d) => wahrheitswert(d, "entfernt"),
     spielerAngelegt: (d) => [...id(d, "spielerId"), ...text(d, "name", 1, 24)],
     spielerUmbenannt: (d) => [...id(d, "spielerId"), ...text(d, "name", 1, 24)],
     spielerAusgeblendet: (d) => [...id(d, "spielerId"), ...wahrheitswert(d, "ausgeblendet")],

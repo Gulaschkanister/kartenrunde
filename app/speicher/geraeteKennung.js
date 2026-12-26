@@ -42,6 +42,14 @@ export class GeraeteKennung {
         this.gemerkt = this.gemerkt.catch(() => this.speicher.setzeEinstellung(GERAET_JE_RUNDE, this.jeRunde));
         return this.gemerkt;
     }
+    /** Spec 050: Nach „Endgültig löschen“ die Kennung der Runde vergessen (gespeichert ist sie schon gelöscht). */
+    vergiss(rundeId) {
+        if (!Object.hasOwn(this.jeRunde, rundeId))
+            return;
+        const rest = { ...this.jeRunde };
+        delete rest[rundeId];
+        this.jeRunde = rest;
+    }
     /** Ist `geraet` dieses Gerät – in dieser Runde oder (alte Ereignisse) mit der festen Kennung? */
     istHier(geraet, rundeId) {
         return geraet === this.fest || (Object.hasOwn(this.jeRunde, rundeId) && this.jeRunde[rundeId] === geraet);

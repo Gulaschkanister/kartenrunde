@@ -166,6 +166,9 @@ textarea { padding: var(--s2) var(--s3); }
 .liste .eintrag-text { flex-grow: 1; }
 .liste .stand { min-width: 40px; text-align: right; font-weight: var(--weight-strong); }
 .liste .eintrag-titel { display: block; font-weight: 600; }
+/* Spec 050: Entfernte Runden – Name und Zeile oben über die volle Breite, die zwei Knöpfe darunter. */
+.liste > .entfernt-zeile { flex-wrap: wrap; align-items: center; }
+.liste > .entfernt-zeile .eintrag-text { flex: 1 1 100%; }
 
 .hinweis { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) var(--s4); border: 1px solid var(--warning); border-radius: var(--r-md); background: var(--surface); font-size: var(--size-small); }
 /* Spec 042 (Erstnutzer): Der Knopf „Als App installieren“ ist lang – Text oben über die volle Breite, die Knöpfe darunter. */
