@@ -1,7 +1,7 @@
 // Hash-Router (Spec 048): #/ · #/runde-neu · #/runde/<id> · #/runde/<id>/statistik · #/runde/<id>/spieler/<spielerId> ·
 // #/runde/<id>/neu/<spiel> (Plätze wählen, Partie beginnen) · #/runde/<id>/live/<spiel> und #/runde/<id>/am-handy[/<partie>]
 // (Tisch eröffnen) · #/abend/<id> · #/abend/<id>/abrechnung · #/partie/<id> · #/partie/<id>/eintragen[/<nr>] ·
-// #/partie/<id>/abrechnung · #/tisch · #/beitreten · #/raum · #/einstellungen · #/kartensatz
+// #/partie/<id>/abrechnung · #/tisch · #/beitreten · #/raum · #/einstellungen · #/kartensatz · #/homepage-koppeln?… (Spec 051)
 import { abend } from "./ansichten/abend.js";
 import { abendAbrechnung } from "./ansichten/abrechnung.js";
 import { runde } from "./ansichten/runde.js";
@@ -14,6 +14,7 @@ import { beitretenAnsicht, raumAnsicht } from "./ansichten/beitreten.js";
 import { spieltisch } from "./ansichten/spieltisch.js";
 import { tischEroeffnen } from "./ansichten/tischEroeffnen.js";
 import { kopf } from "./bausteine.js";
+import { kopplungAnsicht } from "./kopplung.js";
 import { h } from "./dom.js";
 import { ANSICHTEN } from "./spiele.js";
 import { istSpiel } from "../kern/spiele/start.js";
@@ -42,6 +43,9 @@ export function routen(teile) {
         return rundeNeu;
     if (bereich === "einstellungen")
         return einstellungen;
+    // Spec 051: #/homepage-koppeln?adresse=…&schluessel=…&v=1
+    if (bereich === "homepage-koppeln" || bereich?.startsWith("homepage-koppeln?"))
+        return kopplungAnsicht;
     if (bereich === "kartensatz")
         return kartenBuilder;
     if (bereich === "tisch")

@@ -12,6 +12,8 @@ import { fortsetzen, fortsetzenAlsMitspieler, gescheitertenBeitrittVerwerfen, ge
 import { uebenBlatt } from "../staerke.js";
 import { scanne } from "../qr.js";
 import { einladungAusScan } from "../einladungScan.js";
+import { kopplungAusScan } from "../../netz/kopplung.js";
+import { kopplungNachScan } from "../kopplung.js";
 export function start(app) {
     // Spec 048: Läuft eine Partie, die dieses Gerät schreibt, öffnet sie sich beim Start direkt; ein Tisch über den Hinweis unten.
     // Nur die Übungsrunde zählt nicht als offener Abend; ein Live-Abend mit KI-Plätzen schon (Spec 018, Prüfung).
@@ -96,13 +98,24 @@ function abendBeginnen(app, runden) {
  */
 function scanBlatt(app) {
     const ziel = h("div", { "data-scanner": "" });
-    const ANLEITUNG = "Halte die Kamera auf den QR-Code des Gastgebers.";
+    const ANLEITUNG = "Halte die Kamera auf den QR-Code (Einladung oder Homepage).";
     const hinweis = h("p", { class: "leise", style: "margin: 0", role: "status", "aria-live": "polite", "data-scan-hinweis": "" }, ANLEITUNG);
     let stopp = null;
     let geschlossen = false;
     const schliessen = () => { geschlossen = true; stopp?.(); app.zeigeBlatt(null); };
     const starte = async () => {
         stopp = await scanne(ziel, (text) => {
+            // Spec 051: QR-Code der Homepage zum Koppeln – ohne Umweg über die Adresszeile (der Schlüssel kommt nie in den Verlauf).
+            const kopplung = kopplungAusScan(text, location.href);
+            if (kopplung?.ok) {
+                kopplungNachScan(app, kopplung.anker);
+                return true;
+            }
+            if (kopplung) {
+                hinweis.textContent = `${kopplung.meldung} ${ANLEITUNG}`;
+                hinweis.style.fontWeight = "600";
+                return false;
+            }
             const e = einladungAusScan(text, location.href);
             if (!e.ok) {
                 // Dieselbe Kamera scannt weiter; die Meldung sagt auch, was jetzt zu tun ist.
