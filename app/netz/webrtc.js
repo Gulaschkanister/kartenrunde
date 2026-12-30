@@ -6,7 +6,10 @@ import { STUECK, Zusammensetzer, zerlege } from "./stuecke.js";
 const STUN = [{ urls: "stun:stun.l.google.com:19302" }];
 /** Wie lange Kandidaten gesammelt werden, bevor der Code entsteht. */
 const SAMMELN_MS = 3000;
-class WebRtcKanal {
+/** Höchstens so viele Nachrichten werden zurückgehalten, bis die Gegenseite feststeht; weitere werden verworfen. */
+const VOR_DER_GEGENSEITE_MAX = 32;
+/** Exportiert nur für den Test der Pufferung (test/webrtcKanal.test.ts). */
+export class WebRtcKanal {
     pc;
     empfaenger = [];
     statusHoerer = [];
@@ -14,8 +17,13 @@ class WebRtcKanal {
     dc = null;
     zu = false;
     stuecke = new Zusammensetzer();
+    /** Nachrichten, die ankamen, bevor die Beschreibung der Gegenseite sichtbar gesetzt war (siehe `liefere`). */
+    vorDerGegenseite = [];
     constructor(pc) {
         this.pc = pc;
+        // Gegenseite jetzt bekannt: zurückgehaltene Nachrichten in der Reihenfolge ihres Eingangs weitergeben.
+        pc.addEventListener("signalingstatechange", () => { if (pc.remoteDescription)
+            this.liefereZurueckgehaltene(); });
         pc.addEventListener("connectionstatechange", () => {
             if (pc.connectionState === "failed" || pc.connectionState === "closed")
                 this.melde("zu");
@@ -53,9 +61,29 @@ class WebRtcKanal {
             }
             const r = this.stuecke.nimm(rahmen);
             if (r.fertig)
-                for (const f of this.empfaenger)
-                    f(r.nachricht);
+                this.liefere(r.nachricht);
         });
+    }
+    /**
+     * Spec 021 G (Nachtrag 2026-12-29): Chromium kann DTLS und Datenkanal aufbauen, bevor `setRemoteDescription` für die Seite
+     * abgeschlossen ist. Dann wäre `gegenueberId` noch leer und ein Nachweis an „niemanden“ gebunden – der Gast lehnt ihn ab
+     * („Dieser Tisch passt nicht zur Einladung“). Deshalb erreicht keine Nachricht die App, bevor die Gegenseite feststeht.
+     */
+    liefere(nachricht) {
+        if (!this.pc.remoteDescription) {
+            // Spec 021 B: begrenzt – vor dem Setzen der Gegenseite kommen nur wenige Nachrichten (Hallo, Frage, Version).
+            if (this.vorDerGegenseite.length < VOR_DER_GEGENSEITE_MAX)
+                this.vorDerGegenseite.push(nachricht);
+            return;
+        }
+        this.liefereZurueckgehaltene();
+        for (const f of this.empfaenger)
+            f(nachricht);
+    }
+    liefereZurueckgehaltene() {
+        for (const n of this.vorDerGegenseite.splice(0))
+            for (const f of this.empfaenger)
+                f(n);
     }
     senden(nachricht) {
         for (const text of zerlege(JSON.stringify(nachricht))) {

@@ -155,7 +155,7 @@ function wizardBezug(typ, d, p) {
     if (typ !== "wizardAngesagt" && d["geber"] !== wizardGeber(p.spieler, p.ersterGeber, nr))
         fehler.push("Der Geber passt nicht zur Sitzreihenfolge.");
     const stiche = typ === "wizardAngesagt" ? undefined : d["stiche"];
-    fehler.push(...pruefeWizardRunde(p.spieler, nr, d["ansagen"], stiche));
+    fehler.push(...pruefeWizardRunde(p.spieler, nr, d["ansagen"], stiche, p.sonderkarten, typ === "wizardAngesagt" ? undefined : d["wolke"]));
     return fehler;
 }
 function menschenDa(plaetze, spielerDa) {

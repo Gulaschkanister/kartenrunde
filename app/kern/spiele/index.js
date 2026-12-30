@@ -1,6 +1,6 @@
 // Spec 047: Spiele als Module. Runde, Abend, Abgleich, Sicherung und Export fragen diese Liste statt „ist das Wizard?“.
 // Ein neues Spiel bekommt hier seinen Eintrag, in `start.ts` seine Startprüfung und in der Projektion seinen Projizierer.
-import { wizardRangfolge } from "../wizard.js";
+import { OHNE_SONDERKARTEN, wizardRangfolge } from "../wizard.js";
 function vorn(summen) {
     const werte = Object.values(summen);
     if (werte.length === 0)
@@ -75,6 +75,13 @@ export function partieEnde(p) {
 /** Spec 047: Partien eines Spiels in einer Runde (für Statistik und Kennzahlen). */
 export function partienVon(runde, spiel) {
     return Object.values(runde.partien).filter((p) => p.spiel === spiel);
+}
+/** Spec 052: Sonderkarten der zuletzt begonnenen Wizard-Partie der Runde (auch beendet, nicht verworfen); sonst Grundspiel. */
+export function letzteWizardSonderkarten(runde) {
+    const abende = Object.values(runde.abende).sort((a, b) => a.begonnen.localeCompare(b.begonnen));
+    const reihe = abende.flatMap((a) => a.partien);
+    const letzte = partienVon(runde, "wizard").filter((p) => !p.verworfen).sort((a, b) => reihe.indexOf(a.id) - reihe.indexOf(b.id)).at(-1);
+    return { ...(letzte?.sonderkarten ?? OHNE_SONDERKARTEN) };
 }
 /** Spiele, die eine Runde schon gespielt hat (nicht verworfene Partien), in der Reihenfolge von `SPIELE`. */
 export function gespielteSpiele(runde) {

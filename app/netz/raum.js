@@ -173,7 +173,12 @@ const istRolle = (n) => n?.t === "rolle";
 export async function beantworteFrage(kanal, n, ausweis) {
     if (!istFrage(n))
         return false;
-    const sig = await ausweis.signiere(rollenDaten(ausweis.tischId, ausweis.nummer(), ausweis.schluessel, n.nonce, kanal.gegenueberId ?? ""));
+    // Nachtrag 2026-12-29: Ohne bekannte Gegenseite nichts unterschreiben (eine Bindung an „niemanden“ prüft kein Gast).
+    // Der Gast bekommt dann keine Antwort und fragt nach der Frist mit neuer Zufallszahl noch einmal.
+    const gegenueber = kanal.gegenueberId;
+    if (!gegenueber)
+        return false;
+    const sig = await ausweis.signiere(rollenDaten(ausweis.tischId, ausweis.nummer(), ausweis.schluessel, n.nonce, gegenueber));
     kanal.senden({ t: "beweis", sig });
     return true;
 }
@@ -188,8 +193,11 @@ export function gastgeberImRaum(raum, ausweis, neuerGast, andererGastgeber) {
             if (istFrage(n)) {
                 if (++fragen > 3)
                     return;
+                const gegenueber = kanal.gegenueberId;
+                if (!gegenueber)
+                    return; // wie beantworteFrage: keine Unterschrift ohne bekannte Gegenseite
                 const nummer = ausweis.nummer();
-                void ausweis.signiere(rollenDaten(ausweis.tischId, nummer, ausweis.schluessel, n.nonce, kanal.gegenueberId ?? ""))
+                void ausweis.signiere(rollenDaten(ausweis.tischId, nummer, ausweis.schluessel, n.nonce, gegenueber))
                     .then((sig) => kanal.senden({ t: "beweis", sig }));
                 return;
             }
@@ -242,9 +250,10 @@ export function mitspielerImRaum(raum, vertrauen, ms, verbunden) {
                 geprueft = true;
                 const g = { tischId: n.tischId, nummer: n.nummer, schluessel: n.schluessel };
                 void (async () => {
-                    // Ohne eigene Kennung dieser Verbindung (DTLS) gibt es keine Bindung – dann wird nicht geglaubt.
-                    const eigene = kanal.eigeneId ?? raum.eigeneId;
-                    if (!eigene || !await vertrauen.nimmt(g) || vorbei || gefunden || !await frageGastgeber(kanal, g, eigene) || gefunden || vorbei)
+                    // Ohne eigene Kennung dieser Verbindung (DTLS) gibt es keine Bindung – dann wird nicht geglaubt. Nachtrag 2026-12-29:
+                    // Die Kennung kann unter Last kurz nach der ersten Nachricht erst sichtbar werden, deshalb kurz darauf warten.
+                    const eigene = await kennungAbwarten(() => kanal.eigeneId ?? raum.eigeneId, () => vorbei || gefunden);
+                    if (!eigene || !await vertrauen.nimmt(g) || vorbei || gefunden || !await frageMitWiederholung(kanal, g, eigene) || gefunden || vorbei)
                         return;
                     gefunden = true;
                     bereit = true;
@@ -256,6 +265,27 @@ export function mitspielerImRaum(raum, vertrauen, ms, verbunden) {
             });
         });
     });
+}
+/** Wartet höchstens `ms` auf eine Kennung (alle 100 ms nachsehen); undefined, wenn keine kommt oder `abbruch` gilt. */
+async function kennungAbwarten(lies, abbruch, ms = BEWEIS_MS) {
+    for (let gewartet = 0;; gewartet += 100) {
+        const k = lies();
+        if (k || abbruch() || gewartet >= ms)
+            return k;
+        await new Promise((r) => setTimeout(r, 100));
+    }
+}
+/** Wie beim QR-Weg: Ohne Antwort in der Frist (z. B. Gastgeber kennt die Gegenseite noch nicht) mit neuer Zahl nochmal fragen. */
+async function frageMitWiederholung(kanal, g, eigene) {
+    const gefragt = [];
+    for (let versuch = 0; versuch < FRAGEN_QR; versuch++) {
+        const ergebnis = await frageGastgeberGenau(kanal, g, eigene, BEWEIS_MS, gefragt);
+        if (ergebnis !== "keine Antwort")
+            return ergebnis === "ok";
+        if (!kanal.offen)
+            return false;
+    }
+    return false;
 }
 /**
  * Spec 021 D: Kommt die Seite des Gastgebers zurück in den Vordergrund und ist kein Vermittler mehr verbunden (das Handy

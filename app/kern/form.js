@@ -1,6 +1,7 @@
 // Formprüfung (Spec 000, Stufe 1 der Prüfung): jedes Ereignis für sich, ohne Blick auf andere.
 // Gilt beim Erzeugen und beim Import. Meldungen sind deutsch und nennen das Feld.
 import { SOLOARTEN } from "./spiel/stich.js";
+import { WIZARD_RUNDEN_MAX } from "./wizard.js";
 import { istBekannterTyp } from "./katalog.js";
 import { pruefeStart } from "./spiele/start.js";
 import { ABEND_TYPEN, PARTIE_TYPEN, SCHEMA_VERSION } from "./typen.js";
@@ -325,7 +326,7 @@ const PRUEFER = {
     kiStaerkeGeaendert: (d) => [...ganzzahl(d, "platz", 1, 4), ...ganzzahl(d, "abSpiel", 1),
         ...(STAERKEN.includes(d["staerke"]) ? [] : [`staerke: ${STAERKE_TEXT}`])],
     kiGibtAb: (d) => [...ganzzahl(d, "platz", 1, 4), ...text(d, "an", 1, 80), ...ganzzahl(d, "spielNr", 1), ...ganzzahl(d, "stich", 0, 12)],
-    wizardAngesagt: (d) => [...ganzzahl(d, "nr", 1, 20), ...zahlenJeSpieler(d, "ansagen"),
+    wizardAngesagt: (d) => [...ganzzahl(d, "nr", 1, WIZARD_RUNDEN_MAX), ...zahlenJeSpieler(d, "ansagen"),
         ...(istObjekt(d["ansagen"]) && Number.isInteger(d["nr"]) && Object.values(d["ansagen"]).some((x) => typeof x === "number" && x > d["nr"]) ? [`ansagen: höchstens ${String(d["nr"])} in Runde ${String(d["nr"])}`] : [])],
     wizardRunde,
     wizardRundeKorrigiert: wizardRunde,
@@ -343,7 +344,7 @@ export function datumFeld(d) {
     return typeof datum !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(datum) || Number.isNaN(Date.parse(`${datum}T00:00:00Z`))
         ? ["datum: muss ein Tag im Format JJJJ-MM-TT sein"] : [];
 }
-/** Zahlen je Spieler: 3–6 Einträge, ganze Zahlen 0–20 (höchstens 20 Karten je Runde). */
+/** Zahlen je Spieler: 3–6 Einträge, ganze Zahlen 0–23 (Spec 052: höchstens 23 Karten je Runde, 69 Karten bei 3 Spielern). */
 function zahlenJeSpieler(d, feld) {
     const w = d[feld];
     if (!istObjekt(w))
@@ -351,13 +352,21 @@ function zahlenJeSpieler(d, feld) {
     const eintraege = Object.entries(w);
     if (eintraege.length < 3 || eintraege.length > 6)
         return [`${feld}: braucht 3 bis 6 Spieler`];
-    if (!eintraege.every(([k, v]) => k.length > 0 && k.length <= 80 && typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 20)) {
-        return [`${feld}: je Spieler eine ganze Zahl von 0 bis 20`];
+    if (!eintraege.every(([k, v]) => k.length > 0 && k.length <= 80 && typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= WIZARD_RUNDEN_MAX)) {
+        return [`${feld}: je Spieler eine ganze Zahl von 0 bis ${WIZARD_RUNDEN_MAX}`];
     }
     return [];
 }
 function wizardRunde(d) {
-    const fehler = [...ganzzahl(d, "nr", 1, 20), ...text(d, "geber", 1, 80), ...zahlenJeSpieler(d, "ansagen"), ...zahlenJeSpieler(d, "stiche")];
+    const fehler = [...ganzzahl(d, "nr", 1, WIZARD_RUNDEN_MAX), ...text(d, "geber", 1, 80), ...zahlenJeSpieler(d, "ansagen"), ...zahlenJeSpieler(d, "stiche")];
+    // Spec 052: Wolke optional, { spielerId, um: 1 | -1 }; ob die Partie sie hat, prüft der Bezug.
+    if (d["wolke"] !== undefined) {
+        const w = d["wolke"];
+        if (!istObjekt(w) || Object.keys(w).some((k) => k !== "spielerId" && k !== "um"))
+            fehler.push("wolke: nur spielerId und um");
+        else
+            fehler.push(...text(w, "spielerId", 1, 80).map((m) => `wolke.${m}`), ...(w["um"] === 1 || w["um"] === -1 ? [] : ["wolke.um: muss 1 oder -1 sein"]));
+    }
     if (fehler.length > 0)
         return fehler;
     const a = Object.keys(d["ansagen"]).sort().join();
@@ -368,8 +377,9 @@ function wizardRunde(d) {
     if (werte.some((x) => x > nr))
         fehler.push(`ansagen/stiche: höchstens ${nr} in Runde ${nr}`);
     const summe = Object.values(d["stiche"]).reduce((x, y) => x + y, 0);
-    if (summe !== nr)
-        fehler.push(`stiche: ergeben zusammen ${nr}, nicht ${summe}`);
+    // Spec 052: Mit der Bombe gehört ein Stich niemandem; ob die Partie sie hat, prüft der Bezug.
+    if (summe !== nr && summe !== nr - 1)
+        fehler.push(`stiche: ergeben zusammen ${nr} (mit Bombe ${nr - 1}), nicht ${summe}`);
     return fehler;
 }
 function kartenId(wert, feld) {
