@@ -2,7 +2,7 @@
 // Beginnen einer Partie (Spec 047: `abendBegonnen` nur mit der ersten Partie, eine neue Partie beendet die laufende).
 import { laufendePartie, partieEnde, partienDesAbends, spielModul } from "../../kern/spiele/index.js";
 import { filzkopf, gleichaufText, kopf, meldung, spielerName } from "../bausteine.js";
-import { datumKurz, h, heute, punkteText } from "../dom.js";
+import { datumKurz, h, heute, nachgetragen, punkteText } from "../dom.js";
 import { spielWahlEintraege } from "../spielwahlEintraege.js";
 /**
  * Beginnt eine Partie: im offenen Abend dieser Runde (eine laufende Partie endet vorher), sonst in einem neuen Abend.
@@ -102,8 +102,10 @@ export function abend(app, teile) {
         ]
         : [
             laufend ? h("a", { class: "knopf haupt", href: `#/partie/${laufend.id}`, "data-fokus": "weiterspielen" }, `${spielModul(laufend.spiel).name} weiterspielen`) : null,
-            darfNeuePartie(app, r, a.id) ? h("button", { class: `knopf${laufend ? "" : " haupt"}`, "data-fokus": "neue-partie", "aria-haspopup": "dialog", onclick: () => app.zeigeBlatt(spielWahlBlatt(app, r.id)) }, "Neue Partie")
-                : h("p", { class: "leise", style: "margin: 0", "data-fremd-hinweis": "" }, "Diesen Abend schreibt ein anderes Gerät."),
+            // Spec 049: Ein nachgetragener Abend ist nie der laufende; eine neue Partie käme nach heute, nicht hierher.
+            nachgetragen(a) ? h("p", { class: "leise", style: "margin: 0", "data-nachgetragen-hinweis": "" }, "Nachgetragener Abend: Neue Partien beginnen im Abend von heute.")
+                : darfNeuePartie(app, r, a.id) ? h("button", { class: `knopf${laufend ? "" : " haupt"}`, "data-fokus": "neue-partie", "aria-haspopup": "dialog", onclick: () => app.zeigeBlatt(spielWahlBlatt(app, r.id)) }, "Neue Partie")
+                    : h("p", { class: "leise", style: "margin: 0", "data-fremd-hinweis": "" }, "Diesen Abend schreibt ein anderes Gerät."),
             h("a", { class: "knopf", href: `#/abend/${a.id}/abrechnung`, "data-fokus": "abend-beenden" }, "Abend beenden …"),
         ])));
 }

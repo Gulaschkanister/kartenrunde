@@ -4,7 +4,8 @@ import { erzeugeEreignis } from "../kern/erzeugen.js";
 import { projiziere, zusammenfuehrungenAus } from "../kern/projektion.js";
 import { laufendePartie, partienVon } from "../kern/spiele/index.js";
 import { neueUlid } from "../kern/ulid.js";
-import { h } from "./dom.js";
+import { SchriftSpeicher } from "../speicher/schrift.js";
+import { h, nachgetragen } from "./dom.js";
 export const RUECKGAENGIG_MS = 5000;
 const AUSSTEHEND = "kartenrunde.ausstehend";
 /** Spec 050: Projektion ohne entfernte Runden. */
@@ -97,6 +98,7 @@ export class App {
         await this.speicher.loescheRunde(rundeId);
         this.kennung.vergiss(rundeId);
         vergissLokaleDerRunde(rundeId);
+        await vergissSchrift(rundeId);
         await this.ladeNeu();
         this.zeichne();
     }
@@ -138,12 +140,13 @@ export class App {
     }
     /**
      * Spec 047: offener Abend (der jüngste). Mit `nurHier` nur einer, dessen laufende Partie dieses Gerät schreibt oder der keine
-     * laufende Partie hat. Ohne bestimmte Runde zählt die Übungsrunde nie (Spec 039).
+     * laufende Partie hat. Ohne bestimmte Runde zählt die Übungsrunde nie (Spec 039). Ein nachgetragener Abend (Spec 049: Tag vor
+     * dem Tag, an dem er angelegt wurde) ist nie der laufende: Sonst landete die nächste Partie von heute in einem alten Abend.
      */
     offenerAbend(rundeId, nurHier = false, ausserRunde) {
         return Object.values(this.sicht)
             .filter((r) => (rundeId === undefined ? !r.uebung : r.id === rundeId) && r.id !== ausserRunde)
-            .flatMap((runde) => Object.values(runde.abende).filter((a) => !a.abgeschlossen && !a.verworfen).map((abend) => ({ runde, abend, laufend: laufendePartie(runde, abend) })))
+            .flatMap((runde) => Object.values(runde.abende).filter((a) => !a.abgeschlossen && !a.verworfen && !nachgetragen(a)).map((abend) => ({ runde, abend, laufend: laufendePartie(runde, abend) })))
             .filter((x) => !nurHier || !x.laufend || this.istHier(x.laufend.schreibendesGeraet, x.runde.id))
             .sort((a, b) => b.abend.begonnen.localeCompare(a.abend.begonnen) || (a.abend.id < b.abend.id ? 1 : -1))[0];
     }
@@ -358,6 +361,19 @@ export class App {
     neueId() {
         return neueUlid();
     }
+}
+/** Spec 049: Die gelernte Schrift einer Runde (Ziffern, eigenes Modell) gehört zur Runde und geht mit ihr. */
+async function vergissSchrift(rundeId) {
+    try {
+        const s = await SchriftSpeicher.oeffne();
+        try {
+            await s.loesche(rundeId);
+        }
+        finally {
+            s.schliesse();
+        }
+    }
+    catch { /* keine Schrift-Datenbank auf diesem Gerät */ }
 }
 // ---------- localStorage (nur Einstellungen und Entwürfe, nie Ereignisse dauerhaft) ----------
 /**

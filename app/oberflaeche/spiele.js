@@ -7,6 +7,7 @@ import { eintragen } from "./ansichten/eintragen.js";
 import { spielblock } from "./ansichten/spielblock.js";
 import { tischEroeffnen } from "./ansichten/tischEroeffnen.js";
 import { partieBeginnen, partieBlock, wizardEintragen } from "./ansichten/wizard.js";
+import { blockFoto } from "./ansichten/blockFoto.js";
 import { h } from "./dom.js";
 function doppelkopfInZahlen(p, praemienText) {
     const kachel = (titel, wert) => h("div", { class: "kachel" }, h("div", { class: "leise" }, titel), h("div", { class: "kachel-wert" }, wert));
@@ -17,6 +18,6 @@ function doppelkopfInZahlen(p, praemienText) {
 }
 export const ANSICHTEN = {
     doppelkopf: { beginnen: abendBeginnen, block: spielblock, eintragen, abrechnung: partieAbrechnung, live: tischEroeffnen, inZahlen: doppelkopfInZahlen },
-    wizard: { beginnen: partieBeginnen, block: partieBlock, eintragen: wizardEintragen },
+    wizard: { beginnen: partieBeginnen, block: partieBlock, eintragen: wizardEintragen, foto: blockFoto },
 };
 //# sourceMappingURL=spiele.js.map

@@ -2,10 +2,11 @@
 // (erst die Ansagen, nach dem Spiel die Stiche). Rechnen tut der Kern (`src/kern/wizard.ts`), hier wird nur angezeigt.
 import { ansagenMitWolke, bombeImSpiel, OHNE_SONDERKARTEN, pruefeWizardRunde, WIZARD_KARTEN, WIZARD_KARTEN_MAX, WIZARD_MAX_SPIELER, WIZARD_MIN_SPIELER, wizardGeber, wizardPunkte, wizardRangfolge, wizardRunden, } from "../../kern/wizard.js";
 import { filzkopf, homeHinweis, kopf, kurzNamen, meldung, spielerAnlegenBlatt, spielerName } from "../bausteine.js";
-import { datumKurz, h, punkteText } from "../dom.js";
+import { datumKurz, h, heute, punkteText } from "../dom.js";
 import { spielerWahl, vorhandWahl } from "../sitzwahl.js";
 import { letzteWizardSonderkarten } from "../../kern/spiele/index.js";
 import { beginnePartie, darfNeuePartie, kannWiederaufnehmen, platzVorschlag, spielWahlBlatt, wiederaufnehmen } from "./abend.js";
+import { fotoKnopf, starteNachtrag } from "./blockFoto.js";
 // ---------- Partie beginnen: #/runde/<id>/partie-beginnen ----------
 let wahl = { reihe: [], vorhand: 0 };
 let wahlFuer = "";
@@ -16,7 +17,13 @@ let sonder = { ...OHNE_SONDERKARTEN };
 function sonderStart(s) {
     return s.karten === WIZARD_KARTEN && !s.bombe && !s.wolke ? {} : { sonderkarten: { ...s } };
 }
-export function partieBeginnen(app, teile) {
+/** Spec 049, Entscheidung 1: Tag des nachgetragenen Blocks (bis zum Verlassen der Seite gemerkt). */
+let nachtragDatum = "";
+/** `#/runde/<id>/nachtragen`: Spieler wie beim Beginnen, dazu der Tag; dann gleich das Foto. */
+export function blockNachtragen(app, teile) {
+    return partieBeginnen(app, teile, true);
+}
+export function partieBeginnen(app, teile, nachtrag = false) {
     const rundeId = teile[1] ?? "";
     const r = app.runde(rundeId);
     if (!r)
@@ -28,7 +35,8 @@ export function partieBeginnen(app, teile) {
     }
     // Spec 048 AK2: In einem laufenden Abend sitzen dieselben Leute wie in der letzten Partie schon da.
     const vorschlag = platzVorschlag(app, rundeId, "wizard");
-    if (vorschlag.schluessel && vorschlag.schluessel !== vorschlagFuer) {
+    // Ein Nachtrag kommt nie in den laufenden Abend: kein Vorschlag aus dessen letzter Partie.
+    if (!nachtrag && vorschlag.schluessel && vorschlag.schluessel !== vorschlagFuer) {
         vorschlagFuer = vorschlag.schluessel;
         if (wahl.reihe.length === 0 && vorschlag.reihe.length > 0)
             wahl = { reihe: vorschlag.reihe.slice(0, WIZARD_MAX_SPIELER), vorhand: 0 };
@@ -46,13 +54,38 @@ export function partieBeginnen(app, teile) {
             app.geheZu(`/partie/${id}`);
         }
     };
-    return h("div", { class: "seite" }, filzkopf("Wizard", `${r.name} · ${offenerAbend ? "neue Partie" : "neuer Abend"}`, { rechts: h("a", { class: "knopf", href: offenerAbend ? `#/abend/${offenerAbend.abend.id}` : `#/runde/${r.id}` }, "Abbrechen") }), meldung(app), h("div", { class: "gruppe" }, h("div", { style: "font-size: 14px; font-weight: 600" }, `Spieler im Uhrzeigersinn antippen (${WIZARD_MIN_SPIELER} bis ${WIZARD_MAX_SPIELER})`), spielerWahl(r, wahl, aendern, () => app.zeigeBlatt(spielerAnlegenBlatt(app, r, (id) => {
+    const plaetze = () => wahl.reihe.map((spielerId, i) => ({ platz: i + 1, art: "mensch", spielerId }));
+    const datumOk = /^\d{4}-\d{2}-\d{2}$/.test(nachtragDatum) && nachtragDatum <= heute();
+    const nachtragFoto = () => {
+        const eingabe = h("input", {
+            type: "file", accept: "image/*", capture: "environment", class: "unsichtbar", "data-foto-eingabe": "", tabindex: "-1", "aria-hidden": "true",
+            onchange: () => {
+                const datei = eingabe.files?.[0];
+                eingabe.value = "";
+                if (!datei)
+                    return;
+                const start = { ersterGeber: wahl.vorhand, ...sonderStart(sonder) }, reihe = plaetze(), datum = nachtragDatum;
+                wahl = { reihe: [], vorhand: 0 };
+                nachtragDatum = "";
+                void starteNachtrag(app, r.id, datum, reihe, start, datei);
+            },
+        });
+        return h("span", { class: "foto-knopf" }, eingabe, h("button", { class: "knopf haupt", disabled: !genug || !datumOk, "data-fokus": "nachtrag-foto", onclick: () => eingabe.click() }, !genug ? `Erst ${WIZARD_MIN_SPIELER} Spieler wählen` : datumOk ? "Block fotografieren" : "Erst den Tag wählen"));
+    };
+    return h("div", { class: "seite" }, filzkopf(nachtrag ? "Block nachtragen" : "Wizard", nachtrag ? `${r.name} · alter Wizard-Block` : `${r.name} · ${offenerAbend ? "neue Partie" : "neuer Abend"}`, {
+        rechts: h("a", { class: "knopf", href: nachtrag || !offenerAbend ? `#/runde/${r.id}` : `#/abend/${offenerAbend.abend.id}`, onclick: () => { nachtragDatum = ""; } }, "Abbrechen"),
+    }), meldung(app), nachtrag ? h("div", { class: "gruppe" }, h("label", { for: "nachtrag-datum" }, "An welchem Tag wurde gespielt?"), h("input", { id: "nachtrag-datum", type: "date", value: nachtragDatum, max: heute(), "data-fokus": "nachtrag-datum",
+        // Manche Browser melden die Auswahl nur über „input“: dort schon merken, gezeichnet wird beim „change“.
+        oninput: (ev) => { nachtragDatum = ev.target.value; },
+        onchange: (ev) => { nachtragDatum = ev.target.value; app.zeichne(); } }), h("p", { class: "leise", style: "margin: 0" }, "Der Block wird ein eigener Abend an diesem Tag. Nach dem Prüfen ist er abgeschlossen."), h("p", { class: "leise", style: "margin: 0" }, "Gelesen wird blaue Schrift. Liest das Gerät eure Zahlen oft falsch, hilft eine Schreibprobe."), h("a", { class: "knopf text", href: `#/runde/${r.id}/schrift`, "data-fokus": "eure-schrift", style: "align-self: flex-start" }, "Eure Schrift …")) : null, h("div", { class: "gruppe" }, h("div", { class: "feld-titel" }, nachtrag ? `Spieler wie auf dem Block, von links (${WIZARD_MIN_SPIELER} bis ${WIZARD_MAX_SPIELER})` : `Spieler im Uhrzeigersinn antippen (${WIZARD_MIN_SPIELER} bis ${WIZARD_MAX_SPIELER})`), spielerWahl(r, wahl, aendern, () => app.zeigeBlatt(spielerAnlegenBlatt(app, r, (id) => {
         if (wahl.reihe.length < WIZARD_MAX_SPIELER)
             wahl = { ...wahl, reihe: [...wahl.reihe, id] };
         app.zeichne();
-    })), WIZARD_MAX_SPIELER), h("p", { class: "leise", style: "margin: 0", "aria-live": "polite", "data-partie-umfang": "" }, n === 0 ? `Mit 3 Spielern sind es ${wizardRunden(3, sonder.karten)} Spiele, mit 4 sind es ${wizardRunden(4, sonder.karten)}, mit 5 sind es ${wizardRunden(5, sonder.karten)}, mit 6 sind es ${wizardRunden(6, sonder.karten)}.`
+    })), WIZARD_MAX_SPIELER, nachtrag ? "Spieler wie auf dem Block" : undefined), h("p", { class: "leise", style: "margin: 0", "aria-live": "polite", "data-partie-umfang": "" }, n === 0 ? `Mit 3 Spielern sind es ${wizardRunden(3, sonder.karten)} Spiele, mit 4 sind es ${wizardRunden(4, sonder.karten)}, mit 5 sind es ${wizardRunden(5, sonder.karten)}, mit 6 sind es ${wizardRunden(6, sonder.karten)}.`
         : genug ? `${n} Spieler: ${wizardRunden(n, sonder.karten)} Spiele, im letzten hat jeder ${wizardRunden(n, sonder.karten)} Karten.`
-            : `Noch ${WIZARD_MIN_SPIELER - n} Spieler antippen.`), aktive < WIZARD_MIN_SPIELER ? h("p", { class: "leise", style: "margin: 0" }, `Für Wizard braucht es mindestens drei Spieler. Leg die fehlenden mit „+ Spieler anlegen“ an.`) : null), genug ? vorhandWahl(r, wahl, aendern, "Wer gibt im ersten Spiel?") : null, genug ? h("p", { class: "leise", style: "margin: 0" }, `Danach gibt reihum der Nächste im Uhrzeigersinn. ${kurz[wahl.reihe[(wahl.vorhand + 1) % n] ?? ""] ?? ""} sagt im ersten Spiel zuerst an.`) : null, genug ? sonderkartenWahl(app, n) : null, h("div", { class: "dehnen" }), h("button", { class: "knopf haupt", disabled: !genug, "data-fokus": "partie-los", onclick: () => void beginnen() }, genug ? (offenerAbend ? "Partie beginnen" : "Abend beginnen") : `Erst ${WIZARD_MIN_SPIELER} Spieler wählen`));
+            : `Noch ${WIZARD_MIN_SPIELER - n} Spieler antippen.`), aktive < WIZARD_MIN_SPIELER ? h("p", { class: "leise", style: "margin: 0" }, `Für Wizard braucht es mindestens drei Spieler. Leg die fehlenden mit „+ Spieler anlegen“ an.`) : null), genug ? vorhandWahl(r, wahl, aendern, "Wer gibt im ersten Spiel?") : null, genug ? h("p", { class: "leise", style: "margin: 0" }, `Danach gibt reihum der Nächste im Uhrzeigersinn. ${kurz[wahl.reihe[(wahl.vorhand + 1) % n] ?? ""] ?? ""} sagt im ersten Spiel zuerst an.`) : null, genug ? sonderkartenWahl(app, n) : null, 
+    // Spec 049, Entscheidung 6: Blau ist Pflicht, also vor dem ersten Strich sagen.
+    !nachtrag && genug ? h("p", { class: "leise", style: "margin: 0", "data-blau-hinweis": "" }, "Schreibt ihr auf Papier mit? Mit blauem Kuli lässt sich der Block später fotografieren.") : null, h("div", { class: "dehnen" }), nachtrag ? nachtragFoto() : h("button", { class: "knopf haupt", disabled: !genug, "data-fokus": "partie-los", onclick: () => void beginnen() }, genug ? (offenerAbend ? "Partie beginnen" : "Abend beginnen") : `Erst ${WIZARD_MIN_SPIELER} Spieler wählen`));
 }
 /** Spec 052: Bombe, Wolke und Kartenzahl für die ganze Partie. */
 function sonderkartenWahl(app, n) {
@@ -124,7 +157,10 @@ export function partieBlock(app, teile) {
         : hier
             ? [
                 h("div", { class: "zeile" }, h("strong", { style: "font: 600 20px var(--family-display)" }, `Spiel ${naechste}`), h("span", { class: "leise" }, `${naechste} ${naechste === 1 ? "Karte" : "Karten"} · ${geber} gibt`)),
-                h("a", { class: "knopf haupt", href: `#/partie/${p.id}/eintragen`, "data-fokus": "wizard-eintragen" }, offen ? "Stiche eintragen" : "Ansagen eintragen"),
+                p.runden.length === 0 && fotoKnopf(app, r, p) ? h("p", { class: "leise", style: "margin: 0", "data-blau-hinweis": "" }, "Auf Papier mit blauem Kuli schreiben, dann lässt sich der Block fotografieren.") : null,
+                h("div", { class: "fussleiste-knoepfe" }, 
+                // Spec 049: Wer auf Papier mitschreibt, fotografiert den Block.
+                fotoKnopf(app, r, p), h("a", { class: "knopf haupt", href: `#/partie/${p.id}/eintragen`, "data-fokus": "wizard-eintragen" }, offen ? "Stiche eintragen" : "Ansagen eintragen")),
             ]
             : [
                 h("p", { class: "leise", style: "margin: 0" }, "Diese Partie schreibt ein anderes Gerät. Hier siehst du den Stand."),

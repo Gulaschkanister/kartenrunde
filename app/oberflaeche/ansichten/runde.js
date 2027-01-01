@@ -10,6 +10,7 @@ import { abendRechnung, laufendePartie } from "../../kern/spiele/index.js";
 import { spielWahlBlatt } from "./abend.js";
 import { entfernenSperre } from "../entfernenSperre.js";
 import { tischInRunde } from "../tisch.js";
+import { ANSICHTEN } from "../spiele.js";
 let ausgeblendeteZeigen = false;
 /** Spec 018: Nach „Runde anlegen“ öffnet die Runde einmal die Spielwahl. */
 export const WIE_SPIELT_IHR = "kartenrunde.wieSpieltIhr";
@@ -42,7 +43,11 @@ export function runde(app, teile) {
             ? h("a", { class: "knopf haupt", href: `#/abend/${offen.abend.id}`, "data-fokus": "abend" }, "Abend fortsetzen")
             : h("button", { class: "knopf haupt", "data-fokus": "abend", "aria-haspopup": "dialog", onclick: () => app.zeigeBlatt(spielWahlBlatt(app, r.id)) }, "Abend beginnen"), h("section", { class: "gruppe", "aria-labelledby": "abende-titel" }, h("h2", { id: "abende-titel" }, "Abende"), abende.length === 0
         ? h("p", { class: "leise" }, "Noch keine Abende.")
-        : h("div", { class: "liste", "data-abende": "" }, abende.map((a) => abendZeile(r, a)))), h("section", { class: "gruppe", "aria-labelledby": "spieler-titel" }, h("h2", { id: "spieler-titel" }, "Spieler"), h("div", { class: "chips" }, sichtbar.map((s) => h("button", {
+        : h("div", { class: "liste", "data-abende": "" }, abende.map((a) => abendZeile(r, a))), 
+    // Spec 049, Entscheidung 1: alte Wizard-Blöcke als eigenen Abend nachtragen.
+    h("div", { class: "chips" }, h("a", { class: "knopf text", href: `#/runde/${r.id}/nachtragen`, "data-fokus": "block-nachtragen" }, "Alten Wizard-Block nachtragen …"), 
+    // Nur wer ein Spiel mit Block per Foto spielt, braucht die Schrift.
+    Object.values(r.partien).some((x) => ANSICHTEN[x.spiel].foto) ? h("a", { class: "knopf text", href: `#/runde/${r.id}/schrift`, "data-fokus": "eure-schrift" }, "Eure Schrift …") : null)), h("section", { class: "gruppe", "aria-labelledby": "spieler-titel" }, h("h2", { id: "spieler-titel" }, "Spieler"), h("div", { class: "chips" }, sichtbar.map((s) => h("button", {
         class: `chip${s.ausgeblendet ? " ausgeblendet" : ""}${avatar(s.id) ? " mit-avatar" : ""}`, "data-fokus": `spieler-${s.id}`, "aria-haspopup": "dialog",
         onclick: () => app.zeigeBlatt(spielerBlatt(app, r, s.id, true)),
     }, avatar(s.id, "klein"), s.name)), h("button", { class: "chip neu", "data-fokus": "spieler-anlegen", onclick: () => app.zeigeBlatt(spielerAnlegenBlatt(app, r)) }, "+ Spieler anlegen")), h("div", { class: "leise" }, spieler.length > 0 ? "Antippen zum Umbenennen, für Statistik oder Ausblenden" : "Lege die Spieler eurer Runde an, für Doppelkopf mindestens vier, für Wizard drei.", anzahlAusgeblendet > 0

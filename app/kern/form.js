@@ -367,6 +367,9 @@ function wizardRunde(d) {
         else
             fehler.push(...text(w, "spielerId", 1, 80).map((m) => `wolke.${m}`), ...(w["um"] === 1 || w["um"] === -1 ? [] : ["wolke.um: muss 1 oder -1 sein"]));
     }
+    // Spec 049: optional, nur "foto".
+    if (d["herkunft"] !== undefined && d["herkunft"] !== "foto")
+        fehler.push("herkunft: nur \"foto\"");
     if (fehler.length > 0)
         return fehler;
     const a = Object.keys(d["ansagen"]).sort().join();

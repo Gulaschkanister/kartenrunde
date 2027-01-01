@@ -15,12 +15,12 @@ export function tischskizze(runde, reihe, beschriftung) {
     })), h("p", { class: "leise", style: "margin: 0; text-align: center", "aria-live": "polite" }, beschriftung));
 }
 /** Liefert die Knöpfe zur Auswahl. `aendern` bekommt den neuen Zustand. */
-export function spielerWahl(runde, z, aendern, neu, max = 4) {
+export function spielerWahl(runde, z, aendern, neu, max = 4, bezeichnung = "Spieler im Uhrzeigersinn") {
     const spieler = Object.values(runde.spieler)
         .filter((s) => !s.ausgeblendet && !s.zusammengefuehrtIn)
         .sort((a, b) => a.name.localeCompare(b.name, "de"));
     const kurz = kurzNamen(runde, spieler.map((s) => s.id));
-    return h("div", { class: "raster-3", role: "group", "aria-label": "Spieler im Uhrzeigersinn" }, spieler.map((s) => {
+    return h("div", { class: "raster-3", role: "group", "aria-label": bezeichnung }, spieler.map((s) => {
         const idx = z.reihe.indexOf(s.id);
         const gewaehlt = idx >= 0;
         return h("button", {

@@ -1,7 +1,7 @@
 // Hash-Router (Spec 048): #/ · #/runde-neu · #/runde/<id> · #/runde/<id>/statistik · #/runde/<id>/spieler/<spielerId> ·
 // #/runde/<id>/neu/<spiel> (Plätze wählen, Partie beginnen) · #/runde/<id>/live/<spiel> und #/runde/<id>/am-handy[/<partie>]
 // (Tisch eröffnen) · #/abend/<id> · #/abend/<id>/abrechnung · #/partie/<id> · #/partie/<id>/eintragen[/<nr>] ·
-// #/partie/<id>/abrechnung · #/tisch · #/beitreten · #/raum · #/einstellungen · #/kartensatz · #/homepage-koppeln?… (Spec 051)
+// #/partie/<id>/abrechnung · #/partie/<id>/foto und #/runde/<id>/nachtragen[/foto] (Spec 049) · #/tisch · #/beitreten · #/raum · #/einstellungen · #/kartensatz · #/homepage-koppeln?… (Spec 051)
 import { abend } from "./ansichten/abend.js";
 import { abendAbrechnung } from "./ansichten/abrechnung.js";
 import { runde } from "./ansichten/runde.js";
@@ -13,6 +13,9 @@ import { kartenBuilder } from "./ansichten/kartenBuilder.js";
 import { beitretenAnsicht, raumAnsicht } from "./ansichten/beitreten.js";
 import { spieltisch } from "./ansichten/spieltisch.js";
 import { tischEroeffnen } from "./ansichten/tischEroeffnen.js";
+import { blockNachtragen } from "./ansichten/wizard.js";
+import { nachtragPruefen } from "./ansichten/blockFoto.js";
+import { schrift } from "./ansichten/schrift.js";
 import { kopf } from "./bausteine.js";
 import { kopplungAnsicht } from "./kopplung.js";
 import { h } from "./dom.js";
@@ -63,6 +66,10 @@ export function routen(teile) {
             return spielerProfil;
         if (unter === "neu")
             return spielAnsicht((a) => a.beginnen, spiel);
+        if (unter === "nachtragen")
+            return spiel === "foto" ? nachtragPruefen : blockNachtragen;
+        if (unter === "schrift")
+            return schrift;
         if (unter === "live")
             return spielAnsicht((a) => a.live, spiel);
         return runde;
@@ -72,6 +79,8 @@ export function routen(teile) {
             return partieAnsicht((a) => a.eintragen);
         if (unter === "abrechnung")
             return partieAnsicht((a) => a.abrechnung);
+        if (unter === "foto")
+            return partieAnsicht((a) => a.foto);
         return partieAnsicht((a) => a.block);
     }
     if (bereich === "abend")

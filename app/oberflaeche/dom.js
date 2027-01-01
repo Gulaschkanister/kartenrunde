@@ -47,4 +47,9 @@ export function heute(jetzt = new Date()) {
     const z = (n) => String(n).padStart(2, "0");
     return `${jetzt.getFullYear()}-${z(jetzt.getMonth() + 1)}-${z(jetzt.getDate())}`;
 }
+/** Spec 049: Abend für einen alten Block, sein Tag liegt vor dem Tag, an dem er angelegt wurde. */
+export function nachgetragen(a) {
+    const angelegt = new Date(a.begonnen);
+    return !Number.isNaN(angelegt.getTime()) && a.datum < heute(angelegt);
+}
 //# sourceMappingURL=dom.js.map

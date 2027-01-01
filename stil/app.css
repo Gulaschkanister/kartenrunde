@@ -109,7 +109,7 @@ button, .knopf { font: inherit; color: inherit; }
 
 /* Formulare */
 label { font-size: var(--size-small); font-weight: var(--weight-strong); }
-input[type="text"], input[type="url"], input[type="password"], textarea {
+input[type="text"], input[type="url"], input[type="password"], input[type="date"], textarea {
   min-height: var(--tipp);
   padding: 0 var(--s3);
   border: 1px solid var(--line);
@@ -721,3 +721,74 @@ button.spielart-solo::after { content: ""; position: absolute; inset: -12px -4px
   .abend-teile { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); align-items: start; }
   .abend-knoepfe { margin-top: 0; }
 }
+
+/* Spec 049: Wizard-Block per Foto */
+.fussleiste-knoepfe { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: var(--s2); align-items: stretch; }
+.fussleiste-knoepfe .knopf { width: 100%; text-align: center; padding: 0 var(--s2); }
+.fussleiste-knoepfe > .foto-knopf { display: flex; }
+.fussleiste-knoepfe > .foto-knopf > .knopf { min-height: var(--tipp-haupt); }
+.blockfoto { position: relative; width: 100%; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--paper); }
+.blockfoto-bild, .blockfoto-streifen { background-repeat: no-repeat; background-position: 0 0; }
+.blockfoto-bild { position: absolute; inset: 0; }
+.blockfoto-zeile { position: absolute; left: 0; right: 0; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; color: var(--ink); }
+.blockfoto-zeile:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; z-index: 1; }
+.blockfoto-zeile.markiert { outline: 2px solid var(--warning); outline-offset: -2px; }
+.blockfoto-zeile.markiert.passt-nicht { outline: 3px solid var(--danger); outline-offset: -3px; }
+/* Gelesene Werte als deckende Marke oben rechts im Feld: lesbar über jedem Foto, hell wie dunkel. */
+.blockfoto-wert {
+  position: absolute; top: 2px; display: flex; justify-content: flex-end; pointer-events: none; padding-right: 2px;
+  font: var(--weight-strong) 12px / 1 var(--family); font-variant-numeric: tabular-nums;
+}
+.blockfoto-wert > .marke { padding: 1px 2px; border-radius: 3px; background: var(--surface); color: var(--ink); }
+.blockfoto-wert .zeichen { margin-left: 1px; color: var(--warning); }
+.blockfoto-wert.unsicher > .marke { box-shadow: inset 0 -2px 0 var(--warning); }
+.blockfoto-marke {
+  /* Unten rechts: oben rechts steht die gelesene Ansage der letzten Spalte. */
+  position: absolute; right: 2px; bottom: 2px; pointer-events: none;
+  min-width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--surface); border: 2px solid var(--warning); color: var(--warning); font: var(--weight-strong) 13px / 1 var(--family);
+}
+.blockfoto-zeile.passt-nicht > .blockfoto-marke { border-color: var(--danger); color: var(--danger); }
+/* Muss geklärt werden (Rückfrage): gefüllt; nur unsicher gelesen: Umriss. */
+.blockfoto-zeile.rueckfrage > .blockfoto-marke { background: var(--warning); color: var(--surface); }
+.blockfoto-legende-paar { white-space: nowrap; }
+.blockfoto-marke.legende { position: static; display: inline-grid; vertical-align: middle; }
+.blockfoto-marke.legende.rueckfrage { background: var(--warning); color: var(--surface); }
+.blockfoto-marke.legende.passt-nicht { border-color: var(--danger); color: var(--danger); }
+.blockfoto-blatt-knoepfe { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: var(--s2); }
+.blockfoto-blatt-knoepfe > .knopf { min-height: var(--tipp-haupt); width: 100%; }
+.blockfoto-blatt-knoepfe > .knopf.haupt:only-child { grid-column: 1 / -1; }
+.blockfoto-spalten { display: grid; grid-template-columns: repeat(var(--spalten), minmax(0, 1fr)); gap: var(--s1); }
+.blockfoto-spalten > .knopf { min-width: 0; padding: 0 var(--s2); }
+.blockfoto-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s1); }
+.blockfoto-liste .knopf { justify-content: flex-start; text-align: left; }
+.blockfoto-streifen { width: 100%; border: 1px solid var(--line); border-radius: var(--r-sm); background-color: var(--paper); }
+.blockfoto-felder { display: flex; flex-direction: column; gap: var(--s2); }
+.blockfoto-spieler { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 7em) minmax(0, 5em); gap: var(--s2); align-items: end; }
+.blockfoto-spieler > .kuerzen { padding-bottom: var(--s3); }
+.blockfoto-feld { display: flex; flex-direction: column; gap: 2px; font-weight: var(--weight-regular); }
+.blockfoto-feld input { text-align: right; font-variant-numeric: tabular-nums; }
+.blockfoto-feld.unsicher input { border: 2px solid var(--warning); }
+.blockfoto-feld .unsicher-text { color: var(--warning); font-weight: var(--weight-strong); }
+.blockfoto-lesart { text-align: left; justify-content: flex-start; }
+.gefahr-text { color: var(--danger); font-weight: var(--weight-strong); }
+.foto-text .knopf { border: 0; background: transparent; padding: 0 var(--s1); text-decoration: underline; text-underline-offset: 3px; }
+.feld-titel { font-size: var(--size-small); font-weight: var(--weight-strong); }
+.blockfoto-haupt { display: flex; flex-direction: column; gap: var(--s3); }
+.blockfoto-neben { gap: var(--s3); }
+.blockfoto-vergleich { border-collapse: collapse; font-size: var(--size-small); }
+.blockfoto-vergleich th, .blockfoto-vergleich td { padding: 2px var(--s2); text-align: right; border-bottom: 1px solid var(--line); }
+.blockfoto-vergleich th[scope="row"], .blockfoto-vergleich thead th:first-child { text-align: left; font-weight: var(--weight-regular); }
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Quer: Foto links so groß wie möglich, Spalten, Legende und Liste rechts daneben. */
+  .seite.blockfoto-seite { max-width: 860px; }
+  .blockfoto-haupt { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr); align-items: start; }
+}
+
+/* Spec 049, Entscheidung 4: Vorlage der Schreibprobe wie auf dem Block (Punkte breit, Ansage schmal). */
+.probe-rahmen { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.probe { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: var(--size-small); }
+.probe th, .probe td { padding: 2px 3px; border: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.probe thead th { text-align: center; font-weight: var(--weight-strong); }
+.probe tbody th { text-align: center; color: var(--ink-muted); font-weight: var(--weight-regular); }
+.probe td.probe-ansage { color: var(--ink); background: var(--paper); }
